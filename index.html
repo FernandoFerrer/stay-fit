@@ -36,7 +36,7 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  const main=document.querySelector('main')
  main.id='cf'
  const raw=localStorage.getItem('stayfit.maribel.v1')
- main.innerHTML=`<section><h1>CrossFit de Maribel</h1><p>El registro de entrenamientos se ha trasladado a Google Sheets. Esta página conserva la copia anterior del navegador.</p><a style="display:inline-block;background:var(--lime);padding:14px;border-radius:12px;color:var(--ink);font-weight:bold;text-decoration:none" href="https://stay-fit-training-dashboard.dsc-tdk-elec-8026.chatgpt.site">Abrir perfil de Maribel</a></section><section><h2>Copia de seguridad</h2><p id="count"></p><button id="backup">Exportar</button></section>`
+ main.innerHTML=`<section><h1>Recuperar marcas de Maribel</h1><p id="found" role="status"></p><button class="save" id="copyData" hidden>Copiar marcas</button><p id="note" role="status"></p><textarea id="manual" hidden readonly aria-label="Datos de Maribel" style="width:100%;height:145px;font-size:16px"></textarea></section><section><p>El registro de entrenamientos se ha trasladado a Google Sheets. Esta página conserva la copia anterior del navegador.</p><a style="display:inline-block;background:var(--lime);padding:14px;border-radius:12px;color:var(--ink);font-weight:bold;text-decoration:none" href="https://stay-fit-training-dashboard.dsc-tdk-elec-8026.chatgpt.site">Abrir perfil de Maribel</a></section><section><h2>Copia de seguridad</h2><p id="count"></p><button id="backup">Exportar</button></section>`
  el('backup').disabled=!raw
  el('backup').onclick=()=>{
  const link=document.createElement('a')
@@ -44,6 +44,21 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  link.download='Maribel-'+new Date().toLocaleDateString('sv-SE')+'.json'
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)
  }
- el('count').textContent=raw?'En este navegador hay '+JSON.parse(raw).rows.length+' bloques. Pulsa Exportar para conservarlos y poder importarlos en la hoja.':'No se han encontrado registros locales. Abre esta página en el navegador donde guardaste las marcas.'
+ const copy=el('copyData'),note=el('note'),box=el('manual')
+ let total
+ try{total=JSON.parse(raw)?.rows?.length}catch{}
+ el('found').textContent=total?'Encontrados '+total+' bloques en este navegador.': 'No se ven marcas en este navegador. Abre este mismo enlace en el navegador y el móvil donde introdujiste los datos. Si estás en ChatGPT, prueba el menú ⋮ y «Abrir en el navegador».'
+ el('count').textContent=raw?'También puedes descargar la copia original.':'No hay una copia local en este navegador.'
+ copy.hidden=!raw
+ if(raw)note.textContent='Pulsa Copiar marcas y pega el texto en tu conversación de ChatGPT. La copia del móvil se conservará.'
+ copy.onclick=async()=>{
+ try{
+ await navigator.clipboard.writeText(raw)
+ note.textContent='Marcas copiadas. Vuelve a ChatGPT, mantén pulsado el cuadro del mensaje y elige Pegar.'
+ }catch{
+ box.hidden=false;box.value=raw;box.focus();box.select();box.setSelectionRange(0,raw.length)
+ note.textContent='Mantén pulsado el texto, selecciona todo y pulsa Copiar. Pégalo en tu conversación de ChatGPT.'
+ }
+ }
 }
 </script></body></html>
