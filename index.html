@@ -1,1 +1,130 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f6f7f9"><title>Stay Fit · Tu entrenamiento</title><link rel="stylesheet" href="style.css"><style>.muscle .panel-head{flex-wrap:wrap;gap:10px}.muscle .small-segment{max-width:100%}.muscle .small-segment button{flex:1}#metricHint{white-space:normal;line-height:1.4}@media(max-width:600px){.muscle .small-segment{width:100%}.muscle .small-segment button{padding:7px 2px;font-size:clamp(10px,3vw,12px)}}</style></head><body><header class="topbar"><div class="top-inner"><a class="brand" href="./" aria-label="Stay Fit, inicio"><span class="brand-mark" aria-hidden="true"><i></i><i></i></span>Stay Fit</a><div class="top-actions"><span class="source" id="source"><i></i>Google Sheets</span><button class="text-action" id="demoButton">Ver ejemplo</button><div class="avatar" title="Perfil personal">SF</div></div></div></header><main><div class="heading"><div><h1>Tu entrenamiento</h1><p class="period-date" id="periodDate"></p></div><div class="controls"><div class="segment" aria-label="Período"><button data-mode="week" aria-pressed="true">Semana</button><button data-mode="month" aria-pressed="false">Mes</button><button data-mode="quarter" aria-pressed="false">3 meses</button><button data-mode="all" aria-pressed="false">Todo</button></div><div class="date-nav"><button id="prev" aria-label="Período anterior"><span>‹</span></button><button id="now" aria-label="Ir al período actual">Hoy</button><button id="next" aria-label="Período siguiente"><span>›</span></button></div><button class="refresh" id="refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 1-2.4-5.7L21 8m0-5v5h-5"/></svg><span>Actualizar</span></button></div></div><div class="connection" id="connection" role="status" aria-live="polite">Conectando con Google Sheets…</div><section class="metrics" id="metrics" aria-label="Indicadores del período"></section><div class="top-grid"><section class="panel activity"><div class="panel-head"><div><h2>Actividad por día</h2><p>Minutos registrados por tipo de actividad</p></div><span class="total" id="activityTotal"></span></div><div class="chart-wrap" id="activityChart"></div><div class="legend" id="activityLegend"></div></section><section class="panel muscle"><div class="panel-head"><div><h2>Distribución muscular</h2><p id="metricHint">Series por grupo muscular</p></div><div class="small-segment" aria-label="Tipo de series"><button id="combined" aria-pressed="true">Combinadas</button><button id="direct" aria-pressed="false">Directas</button><button id="secondary" aria-pressed="false">Secundarias</button></div></div><div class="muscle-content"><div class="body-card"><div class="body-visual" id="bodyVisual"><img src="body-map.png" alt="Mapa anatómico frontal y posterior de los músculos"/><svg id="bodyOverlay" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg></div><div class="body-label"><span>Anterior</span><span>Posterior</span></div><div class="body-scale"><span>0</span><div></div><span id="muscleMax">0</span></div><div id="selectedMuscle" class="muscle-selection" aria-live="polite">Selecciona una zona</div></div><div class="muscle-bars" id="muscleBars"></div></div><button id="allMuscles" class="subtle">Ver todos los grupos</button></section></div><div class="bottom-grid"><section class="panel evolution"><div class="panel-head"><div><h2>Evolución</h2><p id="evoSubtitle">Series de fuerza</p></div><span class="total" id="change"></span></div><div class="chart-wrap" id="evolutionChart"></div></section><section class="panel physical"><div class="panel-head"><div><h2>Estado físico</h2><p>Datos de perfil y esfuerzo percibido</p></div></div><div id="physicalContent" class="physical-content"></div><p class="muted footnote">El peso del perfil es una referencia inicial, no una medición actual.</p></section></div><section class="panel history"><div class="panel-head"><div><h2>Últimas actividades</h2><p>Registros de fuerza y sesiones del período</p></div><div class="small-segment"><button id="strengthTab" aria-pressed="true">Fuerza</button><button id="sessionsTab" aria-pressed="false">Sesiones</button></div></div><div class="table-wrap" id="table"></div><div class="history-footer"><span id="tableCount"></span><button id="moreRows" class="subtle">Ver más</button></div></section><footer><span>Stay Fit · Tu registro personal</span><span>Datos de Google Sheets · Solo lectura</span></footer></main><script type="module" src="app.mjs?v=4"></script></body></html>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f6f7f9"><title>Stay Fit · Tu entrenamiento</title><link rel="stylesheet" href="style.css"><style>.muscle .panel-head{flex-wrap:wrap;gap:10px}.muscle .small-segment{max-width:100%}.muscle .small-segment button{flex:1}#metricHint{white-space:normal;line-height:1.4}@media(max-width:600px){.muscle .small-segment{width:100%}.muscle .small-segment button{padding:7px 2px;font-size:clamp(10px,3vw,12px)}}</style></head><body><header class="topbar"><div class="top-inner"><a class="brand" href="./" aria-label="Stay Fit, inicio"><span class="brand-mark" aria-hidden="true"><i></i><i></i></span>Stay Fit</a><div class="top-actions"><span class="source" id="source"><i></i>Google Sheets</span><button class="text-action" id="demoButton">Ver ejemplo</button><nav class="profiles"><a href="./">Fer</a><a href="?perfil=maribel">Maribel</a></nav></div></div></header><main><div class="heading"><div><h1>Tu entrenamiento</h1><p class="period-date" id="periodDate"></p></div><div class="controls"><div class="segment" aria-label="Período"><button data-mode="week" aria-pressed="true">Semana</button><button data-mode="month" aria-pressed="false">Mes</button><button data-mode="quarter" aria-pressed="false">3 meses</button><button data-mode="all" aria-pressed="false">Todo</button></div><div class="date-nav"><button id="prev" aria-label="Período anterior"><span>‹</span></button><button id="now" aria-label="Ir al período actual">Hoy</button><button id="next" aria-label="Período siguiente"><span>›</span></button></div><button class="refresh" id="refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 1-2.4-5.7L21 8m0-5v5h-5"/></svg><span>Actualizar</span></button></div></div><div class="connection" id="connection" role="status" aria-live="polite">Conectando con Google Sheets…</div><section class="metrics" id="metrics" aria-label="Indicadores del período"></section><div class="top-grid"><section class="panel activity"><div class="panel-head"><div><h2>Actividad por día</h2><p>Minutos registrados por tipo de actividad</p></div><span class="total" id="activityTotal"></span></div><div class="chart-wrap" id="activityChart"></div><div class="legend" id="activityLegend"></div></section><section class="panel muscle"><div class="panel-head"><div><h2>Distribución muscular</h2><p id="metricHint">Series por grupo muscular</p></div><div class="small-segment" aria-label="Tipo de series"><button id="combined" aria-pressed="true">Combinadas</button><button id="direct" aria-pressed="false">Directas</button><button id="secondary" aria-pressed="false">Secundarias</button></div></div><div class="muscle-content"><div class="body-card"><div class="body-visual" id="bodyVisual"><img src="body-map.png" alt="Mapa anatómico frontal y posterior de los músculos"/><svg id="bodyOverlay" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg></div><div class="body-label"><span>Anterior</span><span>Posterior</span></div><div class="body-scale"><span>0</span><div></div><span id="muscleMax">0</span></div><div id="selectedMuscle" class="muscle-selection" aria-live="polite">Selecciona una zona</div></div><div class="muscle-bars" id="muscleBars"></div></div><button id="allMuscles" class="subtle">Ver todos los grupos</button></section></div><div class="bottom-grid"><section class="panel evolution"><div class="panel-head"><div><h2>Evolución</h2><p id="evoSubtitle">Series de fuerza</p></div><span class="total" id="change"></span></div><div class="chart-wrap" id="evolutionChart"></div></section><section class="panel physical"><div class="panel-head"><div><h2>Estado físico</h2><p>Datos de perfil y esfuerzo percibido</p></div></div><div id="physicalContent" class="physical-content"></div><p class="muted footnote">El peso del perfil es una referencia inicial, no una medición actual.</p></section></div><section class="panel history"><div class="panel-head"><div><h2>Últimas actividades</h2><p>Registros de fuerza y sesiones del período</p></div><div class="small-segment"><button id="strengthTab" aria-pressed="true">Fuerza</button><button id="sessionsTab" aria-pressed="false">Sesiones</button></div></div><div class="table-wrap" id="table"></div><div class="history-footer"><span id="tableCount"></span><button id="moreRows" class="subtle">Ver más</button></div></section><footer><span>Stay Fit · Tu registro personal</span><span>Datos de Google Sheets · Solo lectura</span></footer></main><style>
+.profiles{display:flex;padding:4px;background:var(--bg);border-radius:24px}
+.profiles a{padding:8px 13px;border-radius:20px;text-decoration:none;color:var(--ink);font:bold 14px system-ui}
+.profiles [aria-current]{background:var(--lime)}
+@media(max-width:680px){.top-inner{flex-wrap:wrap;gap:6px}.top-actions{flex-wrap:wrap}.top-inner:has(#source) .top-actions{display:contents}#source,#demoButton{order:2}}
+#cf{max-width:970px;margin:auto;padding:26px 16px}
+#cf h2{font-size:19px;margin:0 0 16px}
+#cf section{background:white;border:1px solid var(--line);border-radius:20px;padding:20px;margin-top:16px;box-shadow:var(--shadow)}
+#cf label,#cf p{font-size:14px;color:#526174;line-height:1.5;display:block}
+#cf :is(input,select,button){border:1px solid #d5dce5;border-radius:12px;padding:11px;background:white;color:var(--ink);font:inherit;min-width:0;max-width:100%}
+#cf :is(input,select){width:100%;margin:4px 0 10px;font-size:16px}
+#cf button{font-weight:600;font-size:14px}
+#cf .save{background:var(--lime);width:100%;border:0;padding:14px}
+#cf .pair,.cfgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#cf .hero{background:#172031;color:white}
+#cf .hero p,#cf .hero label{color:#d2dbe9}
+#cf strong{font-size:30px;letter-spacing:-1px}
+#cf .hero strong{color:var(--lime)}
+#cf .line{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #8794ab40;padding:9px 0;gap:6px;flex-wrap:wrap}
+#cf .line span{font-variant-numeric:tabular-nums}
+#cf .bars{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#cf .bars div{background:#293549;padding:10px 4px;border-radius:10px;text-align:center;font-size:14px}
+#cf .bars b{display:block;color:#b9c9de;margin-bottom:5px}
+@media(max-width:700px){.cfgrid{display:block}#cf section{padding:16px}}
+</style>
+<script type="module">
+const el=id=>document.getElementById(id)
+if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
+ document.querySelector('.profiles a').setAttribute('aria-current','page')
+ import('./app.mjs?v=4')
+}else{
+ el('source').remove()
+ el('demoButton').remove()
+ document.querySelector('.profiles a:last-child').setAttribute('aria-current','page')
+ document.title='Maribel · Stay Fit'
+ const main=document.querySelector('main')
+ main.id='cf'
+ main.innerHTML=`
+ <h1>CrossFit de Maribel</h1>
+ <section><label>Movimiento<select id="move"></select></label>
+ <form id="add" class="line"><input style="flex:1" required maxlength="65" aria-label="Nuevo movimiento" id="custom" placeholder="Otro movimiento"><button>Añadir</button></form></section>
+ <div class="cfgrid"><div>
+ <section><h2>Registrar serie</h2><form id="log">
+ <label>Fecha<input id="day" type="date" required min="1900-01-01"></label>
+ <div class="pair"><label>Peso total (kg)<input id="kg" type="number" inputmode="decimal" min="0.01" max="2000" step=".01" required placeholder="50"></label>
+ <label>Repeticiones<input id="reps" type="number" inputmode="numeric" min="1" max="9999" required placeholder="5"></label></div>
+ <button class="save">Guardar serie</button></form><p role="status" id="msg"></p></section>
+ <section><h2>Récords personales</h2><div id="pr"></div></section></div>
+ <section class="hero"><h2>1RM estimado</h2><strong id="rm"></strong><p id="origin"></p>
+ <label>Serie de referencia<select id="base"></select></label>
+ <div class="pair"><label>Porcentaje (%)<input type="number" id="pct" min="1" max="150" step=".1" value="75"></label>
+ <label>Redondeo<select id="step"><option value="0">Sin redondeo</option><option>0.5</option><option>1</option><option>2.5</option><option>5</option></select></label></div>
+ <strong id="target" aria-live="polite"></strong><p>Pesos de trabajo · kg</p><div class="bars" id="bars"></div>
+ <p>Para 1 repetición se usa el peso levantado. De 2 a 10 se aplica Epley (peso × (1 + repeticiones / 30)). La estimación es orientativa y supone una serie cercana al máximo. Las series más largas solo cuentan para el historial y los récords.</p></section></div>
+ <section><h2>Historial del movimiento</h2><div id="history"></div></section>
+ <section><h2>Copia de seguridad</h2><p>Las series se guardan solo en este navegador. Exporta una copia antes de borrar los datos o cambiar de móvil.</p><button id="backup">Exportar</button> <button id="restore">Importar copia</button><input id="file" style="display:none" type="file" accept=".json"></section>`
+ const key='stayfit.maribel.v1', today=()=>new Date().toLocaleDateString('sv-SE')
+ const n=x=>x.toLocaleString('es-ES',{maximumFractionDigits:2}), date=d=>d.split('-').reverse().join('/')
+ const estimate=r=>r.k*(r.r===1?1:1+r.r/30)
+ const label=r=>date(r.d)+' · '+n(r.k)+' kg × '+r.r
+ let data=JSON.parse(localStorage.getItem(key)||'null')||{moves:['Back squat','Front squat','Overhead squat','Deadlift','Bench press','Strict press','Push press','Push jerk','Split jerk','Clean','Power clean','Clean & jerk','Snatch','Power snatch','Thruster'],rows:[]}
+ function save(next){
+ try{localStorage.setItem(key,JSON.stringify(next));data=next;return true}
+ catch{alert('No se pudo guardar. Comprueba el espacio y los permisos del navegador.');return false}
+ }
+ const move=el('move'),base=el('base')
+ function options(m){move.replaceChildren(...data.moves.map(x=>new Option(x,x)));if(m)move.value=m;render()}
+ el('day').value=el('day').max=today()
+ el('add').onsubmit=e=>{
+ e.preventDefault()
+ let m=el('custom').value.trim()
+ if(!m)return
+ let found=data.moves.find(x=>x.toLowerCase()===m.toLowerCase())
+ if(found||save({...data,moves:[...data.moves,m]})){options(found||m);el('custom').value=''}
+ }
+ el('log').onsubmit=e=>{
+ e.preventDefault()
+ let row={m:move.value,d:el('day').value,k:+el('kg').value,r:+el('reps').value}
+ let best=Math.max(0,...data.rows.filter(x=>x.m===row.m&&x.r===row.r).map(x=>x.k))
+ if(save({...data,rows:[row,...data.rows]})){
+ render();el('msg').textContent=(row.k>best?'Nueva marca para '+row.r+' rep. · ':'Serie guardada · ')+label(row)
+ }
+ }
+ function line(id,a,b){
+ const div=document.createElement('div');div.className='line'
+ const span=document.createElement('span');span.textContent=a;div.append(span,b);el(id).append(div)
+ }
+ function render(){
+ el('msg').textContent=''
+ let rows=data.rows.filter(x=>x.m===move.value).sort((a,b)=>b.d.localeCompare(a.d))
+ el('history').textContent=el('pr').textContent=rows.length?'':'Todavía no hay series.'
+ for(let r of rows){
+ let btn=document.createElement('button');btn.textContent='Eliminar'
+ btn.onclick=()=>{if(confirm('¿Eliminar '+label(r)+'?')&&save({...data,rows:data.rows.filter(x=>x!==r)}))render()}
+ line('history',label(r),btn)
+ }
+ for(let count of [...new Set(rows.map(x=>x.r))].sort((a,b)=>a-b)){
+ let best=rows.filter(x=>x.r===count).sort((a,b)=>b.k-a.k)[0]
+ line('pr',count+' rep. · '+date(best.d),n(best.k)+' kg')
+ }
+ let valid=rows.filter(x=>x.r<=10)
+ let cutoff=new Date(today()+'T00:00Z');cutoff.setUTCDate(cutoff.getUTCDate()-89)
+ let recent=valid.filter(x=>x.d>=cutoff.toISOString().slice(0,10))
+ let best=[...recent].sort((a,b)=>estimate(b)-estimate(a))[0]
+ base.replaceChildren(new Option(best?'Mejor serie · últimos 90 días':'Selecciona una serie',''),...valid.map((x,i)=>new Option(label(x),i)))
+ base.disabled=!valid.length
+ function calculate(){
+ let r=base.value===''?best:valid[+base.value],rm=r?estimate(r):0,s=+el('step').value
+ const weight=p=>{let v=rm*p/100;return r?n(s?Math.round(v/s)*s:v):'—'}
+ el('rm').textContent=r?n(rm)+' kg':'—'
+ el('origin').textContent=r?label(r):valid.length?'Elige una serie anterior.':'Registra una serie de 1 a 10 repeticiones.'
+ el('target').textContent=r&&el('pct').value&&el('pct').checkValidity()?weight(+el('pct').value)+' kg':'—'
+ el('bars').innerHTML=[45,50,55,60,65,70,75,80,85,90,95,100].map(p=>'<div><b>'+p+'%</b>'+weight(p)+'</div>').join('')
+ }
+ base.onchange=el('pct').oninput=el('step').onchange=calculate;calculate()
+ }
+ move.onchange=render;options()
+ el('backup').onclick=()=>{
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='Maribel-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ }
+ el('restore').onclick=()=>el('file').click()
+ el('file').onchange=async e=>{
+ try{
+ let x=JSON.parse(await e.target.files[0].text())
+ if(!Array.isArray(x.moves)||!x.moves.length||!x.moves.every(m=>typeof m==='string'&&m.trim()&&m.length<=65)||!Array.isArray(x.rows)||!x.rows.every(r=>x.moves.includes(r.m)&&Number.isFinite(r.k)&&r.k>0&&r.k<=2000&&Number.isInteger(r.r)&&r.r>0&&r.r<=9999&&typeof r.d==='string'&&new Date(r.d).toISOString().slice(0,10)===r.d&&r.d<=today()))throw Error()
+ if(confirm('¿Sustituir todos los datos de Maribel por las '+x.rows.length+' series de la copia?')&&save(x))options()
+ }catch{alert('Copia no válida')}finally{e.target.value=''}
+ }
+}
+</script></body></html>
