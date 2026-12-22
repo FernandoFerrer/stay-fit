@@ -40,11 +40,12 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  <section><label>Movimiento<select id="move"></select></label>
  <form id="add" class="line"><input style="flex:1" required maxlength="65" aria-label="Nuevo movimiento" id="custom" placeholder="Otro movimiento"><button>Añadir</button></form></section>
  <div class="cfgrid"><div>
- <section><h2>Registrar serie</h2><form id="log">
+ <section><h2>Registrar ejercicio</h2><form id="log">
  <label>Fecha<input id="day" type="date" required min="1900-01-01"></label>
- <div class="pair"><label>Peso total (kg)<input id="kg" type="number" inputmode="decimal" min="0.01" max="2000" step=".01" required placeholder="50"></label>
- <label>Repeticiones<input id="reps" type="number" inputmode="numeric" min="1" max="9999" required placeholder="5"></label></div>
- <button class="save">Guardar serie</button></form><p role="status" id="msg"></p></section>
+ <div id="blocks"></div>
+ <button type="button" id="more">+ Añadir bloque</button>
+ <p id="sum" aria-live="polite"></p>
+ <button class="save">Guardar ejercicio</button></form><p role="status" id="msg"></p></section>
  <section><h2>Récords personales</h2><div id="pr"></div></section></div>
  <section class="hero"><h2>1RM estimado</h2><strong id="rm"></strong><p id="origin"></p>
  <label>Serie de referencia<select id="base"></select></label>
@@ -57,7 +58,13 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  const key='stayfit.maribel.v1', today=()=>new Date().toLocaleDateString('sv-SE')
  const n=x=>x.toLocaleString('es-ES',{maximumFractionDigits:2}), date=d=>d.split('-').reverse().join('/')
  const estimate=r=>r.k*(r.r===1?1:1+r.r/30)
- const label=r=>date(r.d)+' · '+n(r.k)+' kg × '+r.r
+ const detail=r=>(r.s??1)+' × '+r.r+' con '+n(r.k)+' kg'
+ const label=r=>date(r.d)+' · '+detail(r)
+ function summary(rows){
+ let sets=0,reps=0,volume=0
+ for(const x of rows){let s=x.s??1;sets+=s;reps+=s*x.r;volume+=s*x.r*x.k}
+ return sets+(sets===1?' serie':' series')+' · '+reps+' rep. · '+n(volume)+' kg de volumen'
+ }
  let data=JSON.parse(localStorage.getItem(key)||'null')||{moves:['Back squat','Front squat','Overhead squat','Deadlift','Bench press','Strict press','Push press','Push jerk','Split jerk','Clean','Power clean','Clean & jerk','Snatch','Power snatch','Thruster'],rows:[]}
  function save(next){
  try{localStorage.setItem(key,JSON.stringify(next));data=next;return true}
@@ -73,12 +80,43 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  let found=data.moves.find(x=>x.toLowerCase()===m.toLowerCase())
  if(found||save({...data,moves:[...data.moves,m]})){options(found||m);el('custom').value=''}
  }
+ const blocks=el('blocks')
+ function readBlocks(){
+ return Array.from(blocks.children,b=>{
+ const [sets,reps,kg]=b.querySelectorAll('input')
+ return {m:move.value,d:el('day').value,s:+sets.value,r:+reps.value,k:Number(kg.value.replace(',','.'))}
+ })
+ }
+ function preview(){
+ const complete=Array.from(blocks.querySelectorAll('input')).every(i=>i.validity.valid)
+ el('sum').textContent=complete?summary(readBlocks()):'Indica las repeticiones de cada serie y el peso de la barra con los discos.'
+ el('msg').textContent=''
+ }
+ function numberBlocks(){
+ Array.from(blocks.children).forEach((b,i)=>{
+ b.querySelector('b').textContent='Bloque '+(i+1)
+ b.querySelector('button').hidden=blocks.children.length===1
+ })
+ preview()
+ }
+ function addBlock(){
+ const b=document.createElement('div')
+ b.innerHTML='<div class="line"><b></b><button type="button">Quitar</button></div><div style="display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px"><label>Series<input type="number" inputmode="numeric" min="1" max="999" value="1" required></label><label>Rep./serie<input type="number" inputmode="numeric" min="1" max="9999" placeholder="3" required></label><label>Peso (kg)<input type="text" inputmode="decimal" pattern="[0-9]{1,4}([.,][0-9]{1,2})?" placeholder="42,5" required></label></div>'
+ const kg=b.querySelectorAll('input')[2]
+ kg.oninput=()=>{const v=Number(kg.value.replace(',','.'));kg.setCustomValidity(kg.value&&!(v>0&&v<=2000)?'Introduce un peso entre 0,01 y 2000 kg.':'')}
+ b.querySelector('button').onclick=()=>{b.remove();numberBlocks()}
+ blocks.append(b);numberBlocks()
+ }
+ blocks.oninput=preview
+ el('more').onclick=addBlock
+ addBlock()
  el('log').onsubmit=e=>{
  e.preventDefault()
- let row={m:move.value,d:el('day').value,k:+el('kg').value,r:+el('reps').value}
- let best=Math.max(0,...data.rows.filter(x=>x.m===row.m&&x.r===row.r).map(x=>x.k))
- if(save({...data,rows:[row,...data.rows]})){
- render();el('msg').textContent=(row.k>best?'Nueva marca para '+row.r+' rep. · ':'Serie guardada · ')+label(row)
+ const rows=readBlocks()
+ const records=[...new Set(rows.filter(r=>!data.rows.some(x=>x.m===r.m&&x.r===r.r&&x.k>=r.k)).map(r=>r.r))]
+ if(save({...data,rows:[...rows,...data.rows]})){
+ blocks.replaceChildren();addBlock();render()
+ el('msg').textContent='Guardado · '+summary(rows)+(records.length?' · Nueva marca para '+records.join(' y ')+' rep.':'')
  }
  }
  function line(id,a,b){
@@ -89,10 +127,16 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  el('msg').textContent=''
  let rows=data.rows.filter(x=>x.m===move.value).sort((a,b)=>b.d.localeCompare(a.d))
  el('history').textContent=el('pr').textContent=rows.length?'':'Todavía no hay series.'
- for(let r of rows){
+ for(const d of new Set(rows.map(r=>r.d))){
+ const dayRows=rows.filter(r=>r.d===d)
+ const head=document.createElement('h3'),total=document.createElement('p')
+ head.textContent=date(d);total.textContent=summary(dayRows)
+ el('history').append(head,total)
+ for(let r of dayRows){
  let btn=document.createElement('button');btn.textContent='Eliminar'
  btn.onclick=()=>{if(confirm('¿Eliminar '+label(r)+'?')&&save({...data,rows:data.rows.filter(x=>x!==r)}))render()}
- line('history',label(r),btn)
+ line('history',detail(r),btn)
+ }
  }
  for(let count of [...new Set(rows.map(x=>x.r))].sort((a,b)=>a-b)){
  let best=rows.filter(x=>x.r===count).sort((a,b)=>b.k-a.k)[0]
@@ -122,8 +166,8 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  el('file').onchange=async e=>{
  try{
  let x=JSON.parse(await e.target.files[0].text())
- if(!Array.isArray(x.moves)||!x.moves.length||!x.moves.every(m=>typeof m==='string'&&m.trim()&&m.length<=65)||!Array.isArray(x.rows)||!x.rows.every(r=>x.moves.includes(r.m)&&Number.isFinite(r.k)&&r.k>0&&r.k<=2000&&Number.isInteger(r.r)&&r.r>0&&r.r<=9999&&typeof r.d==='string'&&new Date(r.d).toISOString().slice(0,10)===r.d&&r.d<=today()))throw Error()
- if(confirm('¿Sustituir todos los datos de Maribel por las '+x.rows.length+' series de la copia?')&&save(x))options()
+ if(!Array.isArray(x.moves)||!x.moves.length||!x.moves.every(m=>typeof m==='string'&&m.trim()&&m.length<=65)||!Array.isArray(x.rows)||!x.rows.every(r=>x.moves.includes(r.m)&&(r.s===undefined||Number.isInteger(r.s)&&r.s>0&&r.s<=999)&&Number.isFinite(r.k)&&r.k>0&&r.k<=2000&&Number.isInteger(r.r)&&r.r>0&&r.r<=9999&&typeof r.d==='string'&&new Date(r.d).toISOString().slice(0,10)===r.d&&r.d<=today()))throw Error()
+ if(confirm('¿Sustituir todos los datos de Maribel por las '+x.rows.length+' bloques de la copia?')&&save(x))options()
  }catch{alert('Copia no válida')}finally{e.target.value=''}
  }
 }
