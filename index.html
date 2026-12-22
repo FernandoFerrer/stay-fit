@@ -35,19 +35,40 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  document.title='Maribel · Stay Fit'
  const main=document.querySelector('main')
  main.id='cf'
+ const clientId=''
+ const gis=document.createElement('script')
+ gis.src='https://accounts.google.com/gsi/client';gis.async=true;if(clientId)document.head.append(gis)
  main.innerHTML=`
  <style>
  #cf .award{display:flex;align-items:center;gap:16px;background:linear-gradient(115deg,#182339,#273955);color:white;margin:0;padding:20px}
  #cf .award strong{font-size:38px;color:#ffda70;display:block}
  #cf .award p{color:#e0e7f2;margin:2px 0;overflow-wrap:anywhere}
  #cf .award svg{flex:none;width:62px}
+ #cf dialog{width:min(420px,94vw);padding:20px;border:none;border-radius:20px;color:var(--ink)}
+ #cf dialog::backdrop{background:#101b32a6}
+ #cf .actions{display:flex;gap:6px;flex-wrap:wrap}
+ #cf .danger{color:#a12737}
+ #cf #undo{position:sticky;top:82px;margin-top:8px;background:var(--ink);color:white;z-index:10;box-shadow:0 6px 25px #0003;white-space:nowrap}
  </style>
  <section class="award" aria-live="polite">
  <svg viewBox="0 0 72 88" aria-hidden="true"><path fill="#8bbafc" d="M3 1h21l19 33-16 9z"/><path fill="#5987ee" d="M69 1H48L29 34l16 9z"/><circle cx="36" cy="53" r="32" fill="#ffda70"/><circle cx="36" cy="53" r="26" fill="#efa820" stroke="#fff1b1" stroke-width="2"/><path fill="#fff5c3" d="M36 32l6 14 15 1-12 10 4 15-13-8-13 8 4-15-12-10 15-1z"/></svg>
  <div><p id="awardTitle"></p><strong id="awardKg"></strong><p id="awardNote"></p></div></section>
+ <div class="line"><span id="cloudState" role="status">Conectando…</span><button id="refresh">Actualizar</button></div><dialog id="editor"><form id="correct"><h2>Editar bloque</h2>
+ <label>Movimiento<select id="changeMove"></select></label>
+ <label>Fecha<input id="changeDay" type="date" min="1900-01-01" required></label>
+ <div id="changeFields"></div><button class="save">Guardar cambios</button>
+ <button type="button" id="cancel" style="width:100%;margin-top:8px">Cancelar</button></form></dialog>
+ <button hidden id="undo">Deshacer eliminación</button>
  <section><label>Movimiento<select id="move"></select></label>
-<div class="line"><span id="cloudState" role="status">Leyendo Google Sheets…</span><button id="refresh">Actualizar</button></div></section>
+ <details><summary style="cursor:pointer;margin:4px 0 14px">Gestionar movimiento</summary><div class="actions"><button id="rename">Cambiar nombre</button><button class="danger" id="removeMove">Eliminar movimiento</button></div></details>
+ <form id="add" class="line"><input style="flex:1" required maxlength="65" aria-label="Nuevo movimiento" id="custom" placeholder="Otro movimiento"><button>Añadir</button></form></section>
  <div class="cfgrid"><div>
+ <section><h2>Registrar ejercicio</h2><p><span id="guide">Al guardar, usa la cuenta de Google con permiso de edición.</span></p><form id="log">
+ <label>Fecha<input id="day" type="date" required min="1900-01-01"></label>
+ <div id="blocks"></div>
+ <button type="button" id="more">+ Añadir bloque</button>
+ <p id="sum" aria-live="polite"></p>
+ <button class="save">Guardar ejercicio</button></form><p role="status" id="msg"></p><div id="paste" hidden><textarea readonly id="tsv" style="width:100%" aria-label="Filas preparadas"></textarea><p><a id="openSheet" target="_blank" rel="noopener">Abrir Maribel · Bloques</a></p><p>Pega en la columna A de la primera fila vacía. Comprueba que se han rellenado las columnas A a F. Vuelve y pulsa Actualizar.</p></div></section>
  <section><h2>Récords personales</h2><div id="pr"></div></section></div>
  <section class="hero"><h2>1RM de referencia para porcentajes</h2><strong id="rm"></strong><p id="origin"></p>
  <label>Serie de referencia<select id="base"></select></label>
@@ -56,7 +77,7 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  <strong id="target" aria-live="polite"></strong><p>Pesos de trabajo · kg</p><div class="bars" id="bars"></div>
  <p>Para 1 repetición se usa el peso levantado. De 2 a 10 se aplica Epley (peso × (1 + repeticiones / 30)). La estimación es orientativa y supone una serie cercana al máximo. Las series más largas solo cuentan para el historial y los récords.</p></section></div>
  <section><h2>Historial del movimiento</h2><div id="history"></div></section>
-<section><h2>Datos de Maribel</h2><p>Para registrar o corregir un entrenamiento, abre la pestaña «Maribel · Bloques» con una cuenta que pueda editar la hoja. Después pulsa Actualizar.</p><a href="https://docs.google.com/spreadsheets/d/1b2cXOO3s_Vt5dn17GCzRcr9AJ-kqN20wINHeKMSQzDo/edit#gid=314672146" target="_blank" rel="noopener">Abrir Google Sheets</a></section>`
+`
  const today=()=>new Date().toLocaleDateString('sv-SE')
  const n=x=>x.toLocaleString('es-ES',{maximumFractionDigits:2}), date=d=>d.split('-').reverse().join('/')
  const estimate=r=>r.k*(r.r===1?1:1+r.r/30)
@@ -67,32 +88,229 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  for(const x of rows){let s=x.s??1;sets+=s;reps+=s*x.r;volume+=s*x.r*x.k}
  return sets+(sets===1?' serie':' series')+' · '+reps+' rep. · '+n(volume)+' kg de volumen'
  }
+
+ const endpoint='https://sheets.googleapis.com/v4/spreadsheets/1b2cXOO3s_Vt5dn17GCzRcr9AJ-kqN20wINHeKMSQzDo'
  const state=el('cloudState')
- const move=el('move'),base=el('base')
- let data={moves:[],rows:[]},busy=false
- async function refresh(){
- if(busy)return
- busy=true;el('refresh').disabled=true;state.textContent='Leyendo Google Sheets…'
- try{
+ let data={moves:[],rows:[]},busy=false,available=false,token='',until=0
+ const connected=()=>token&&Date.now()<until
+ function authorize(){
+ if(connected())return Promise.resolve()
+ return new Promise((resolve,reject)=>{
+ if(!window.google?.accounts?.oauth2)return reject(Error('Google no está disponible. Recarga la página y vuelve a intentarlo.'))
+ const fail=()=>reject(Error('Google no ha autorizado el guardado. Usa la cuenta con permiso de edición y permite las ventanas emergentes.'))
+ google.accounts.oauth2.initTokenClient({client_id:clientId,scope:'https://www.googleapis.com/auth/spreadsheets',include_granted_scopes:false,error_callback:fail,callback:r=>{
+ if(!r.access_token)return fail()
+ token=r.access_token;until=Date.now()+(Number(r.expires_in)-60)*1000;resolve()
+ }}).requestAccessToken({prompt:''})
+ })
+ }
+ async function api(path,body){
+ const res=await fetch(endpoint+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'})
+ if(!res.ok){
+ if([401,403].includes(res.status)){token='';throw Error('Comprueba que has elegido la cuenta de Google con permiso de edición.')}
+ throw Error('Google Sheets respondió con el código '+res.status)
+ }
+ return res.json()
+ }
+ async function read(){
+ let moves,rows
+ if(connected()){
+ const q=new URLSearchParams({valueRenderOption:'UNFORMATTED_VALUE'})
+ for(const range of ["'Maribel · Movimientos'!A:A","'Maribel · Bloques'!A:F"])q.append('ranges',range)
+ const {valueRanges:v}=await api('/values:batchGet?'+q)
+ if(v[0].values[0][0]!=='Movimiento'||v[1].values[0][0]!=='Fecha')throw Error('Comprueba las cabeceras de la hoja.')
+ ;[moves,rows]=v.map(x=>x.values.slice(1))
+ }else{
  const {querySheet}=await import('./connector.mjs?v=2')
- const [names,blocks]=await Promise.all([querySheet({gid:913235,range:'A1:A',headers:1,columns:1}),querySheet({gid:314672146,range:'A1:E',headers:1,columns:5})])
- const rows=blocks.filter(x=>x[2]).map(([,d,m,s,r,k])=>({d:String(d),m:String(m).trim(),s:+(s??1),r:+r,k:Number(String(k).replace(',','.'))}))
- const moves=[...new Set([...names.map(x=>String(x[1]??'').trim()).filter(Boolean),...rows.map(x=>x.m)])]
- if(!moves.length||rows.some(x=>!x.s||!x.r||!x.k||!/^\d{4}-\d{2}-\d{2}$/.test(x.d)))throw Error()
- data={moves,rows}
- const previous=move.value
- move.replaceChildren(...moves.map(x=>new Option(x,x)))
- if(moves.includes(previous))move.value=previous
- render()
- state.textContent='Google Sheets · '+rows.length+' bloques'
- }catch{state.textContent=data.moves.length?'No se pudo actualizar. Se muestran los datos anteriores.':'No se pudo leer Google Sheets. Pulsa Actualizar.'}
- finally{busy=false;el('refresh').disabled=false}
+ ;[moves,rows]=await Promise.all([querySheet({gid:913235,range:'A1:A',headers:1,columns:1}),querySheet({gid:314672146,range:'A1:F',headers:1,columns:6})])
+ moves=moves.map(r=>r.slice(1));rows=rows.map(r=>r.slice(1))
+ }
+ const model={moves:moves.map(x=>x[0]).filter(Boolean),rows:rows.map(([d,m,s,r,k,id],i)=>m?{sheetRow:i+2,d:typeof d==='number'?new Date((d-25569)*86400000).toISOString().slice(0,10):d,m,s:+(s||1),r:+r,k:Number(String(k).replace(',','.')),id:id||'row-'+i}:null).filter(Boolean)}
+ for(const x of model.rows)if(!model.moves.includes(x.m))model.moves.push(x.m)
+ validate(model)
+ return {model,rows,moves}
+ }
+ function lock(on){
+ busy=on
+ for(const x of document.querySelectorAll('#cf form,#cf details,#history,#undo,#move'))x.inert=on||!available
+ el('refresh').disabled=on
+ }
+ async function refresh(){
+ if(busy||editor.open)return
+ lock(true);state.textContent='Leyendo Google Sheets…'
+ try{
+ const result=await read()
+ data=result.model;available=true
+ firstEmpty=result.rows.reduce((last,r,i)=>r.some(v=>v!=null&&v!=='')?i+3:last,2)
+ if(prepared.length&&prepared.every(id=>data.rows.some(x=>x.id===id))){
+ prepared=[];el('paste').hidden=true;blocks.replaceChildren();addBlock()
+ el('guide').textContent='Entrenamiento confirmado en Google Sheets.'
+ }
+ options(data.moves.includes(move.value)?move.value:data.moves[0])
+ el('undo').hidden=true
+ state.textContent='Google Sheets · '+data.rows.length+' bloques'
+ }catch(e){state.textContent='Error de lectura. Pulsa Actualizar.'}
+ finally{lock(false)}
+ }
+ const signature=model=>JSON.stringify([model.moves.slice().sort(),model.rows.map(x=>JSON.stringify([x.id,x.d,x.m,x.s,x.r,x.k])).sort()])
+ async function save(next){
+ if(busy||!available)return false
+ lock(true);let sent=false
+ try{
+ validate(next)
+ state.textContent='Autorizando edición…'
+ await authorize()
+ state.textContent='Guardando en Google Sheets…'
+ const before=await read()
+ if(signature(before.model)!==signature(data))throw Error('La hoja ha cambiado. Pulsa Actualizar y revisa el historial.')
+ next.rows=next.rows.map(r=>r.id?r:{...r,id:crypto.randomUUID()})
+ const requests=changes(before,next)
+ if(requests.length){sent=true;await api(':batchUpdate',{requests})}
+ const check=await read()
+ if(signature(check.model)!==signature(next))throw Error('No se pudo confirmar el resultado.')
+ data=check.model
+ el('undo').hidden=true
+ state.textContent='Guardado · '+data.rows.length+' bloques'
+ return true
+ }catch(e){state.textContent=sent?'Revisa el historial antes de repetir.':'No se ha guardado.';alert(e.message+(sent?' Pulsa Actualizar antes de repetir.':''));return false}
+ finally{lock(false)}
+ }
+ function changes(source,next){
+ const requests=[]
+ function diff(sheetId,oldRows,newRows,key,width){
+ const map=new Map(newRows.map(row=>[key(row),row]))
+ if(map.size!==newRows.length)throw Error('Hay identificadores duplicados.')
+ const cells=row=>({values:row.map(v=>({userEnteredValue:typeof v==='number'?{numberValue:v}:{stringValue:v}}))})
+ oldRows.forEach((old,i)=>{
+ if(!old.length)return
+ const id=key(old,i),row=map.get(id)
+ map.delete(id)
+ if(JSON.stringify(old)===JSON.stringify(row))return
+ requests.push({updateCells:{range:{sheetId,startRowIndex:i+1,endRowIndex:i+2,startColumnIndex:0,endColumnIndex:width},rows:row?[cells(row)]:[],fields:'userEnteredValue'}})
+ })
+ if(map.size)requests.push({appendCells:{sheetId,rows:Array.from(map.values(),cells),fields:'userEnteredValue'}})
+ }
+ diff(913235,source.moves,next.moves.map(x=>[x]),r=>r[0],1)
+ diff(314672146,source.rows,next.rows.map(x=>[x.d,x.m,x.s??1,x.r,x.k,x.id||crypto.randomUUID()]),(r,i)=>r[5]||'row-'+i,6)
+ return requests
+ }
+ const sheetLink='https://docs.google.com/spreadsheets/d/1b2cXOO3s_Vt5dn17GCzRcr9AJ-kqN20wINHeKMSQzDo/edit#gid=314672146'
+ let firstEmpty=2,prepared=[]
+ if(!clientId){
+ el('removeMove').closest('details').hidden=true
+ el('guide').textContent='El guardado directo está pendiente de autorización. Prepara los bloques aquí y pégalos juntos en Google Sheets.'
+ el('log').querySelector('.save').textContent='Copiar entrenamiento para Sheets'
+ el('add').querySelector('button').textContent='Usar'
+ }
+ const move=el('move'),base=el('base')
+ function options(m){move.replaceChildren(...data.moves.map(x=>new Option(x,x)));if(m)move.value=m;render()}
+ el('day').value=el('day').max=today()
+ el('add').onsubmit=async e=>{
+ e.preventDefault()
+ let m=el('custom').value.trim()
+ if(!m)return
+ let found=data.moves.find(x=>x.toLowerCase()===m.toLowerCase())
+ if(!clientId&&!found){if(/^[=+@-]|[\t\r\n]/.test(m))return alert("Usa un nombre sin símbolos iniciales.");move.add(new Option(m,m));move.value=m;render();el("custom").value="";return}
+ if(found||await save({...data,moves:[...data.moves,m]})){options(found||m);el('custom').value=''}
+ }
+ const blocks=el('blocks')
+ function readBlocks(){
+ return Array.from(blocks.children,b=>{
+ const [sets,reps,kg]=b.querySelectorAll('input')
+ return {m:move.value,d:el('day').value,s:+sets.value,r:+reps.value,k:Number(kg.value.replace(',','.'))}
+ })
+ }
+ function preview(){
+ const complete=Array.from(blocks.querySelectorAll('input')).every(i=>i.validity.valid)
+ el('sum').textContent=complete?summary(readBlocks()):'Indica las repeticiones de cada serie y el peso de la barra con los discos.'
+ el('msg').textContent=''
+ }
+ function numberBlocks(){
+ Array.from(blocks.children).forEach((b,i)=>{
+ b.querySelector('b').textContent='Bloque '+(i+1)
+ b.querySelector('button').hidden=blocks.children.length===1
+ })
+ preview()
+ }
+ function makeBlock(){
+ const b=document.createElement('div')
+ b.innerHTML='<div class="line"><b></b><button type="button">Quitar</button></div><div style="display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px"><label>Series<input type="number" inputmode="numeric" min="1" max="999" value="1" required></label><label>Rep./serie<input type="number" inputmode="numeric" min="1" max="9999" placeholder="3" required></label><label>Peso (kg)<input type="text" inputmode="decimal" pattern="[0-9]{1,4}([.,][0-9]{1,2})?" placeholder="42,5" required></label></div>'
+ const kg=b.querySelectorAll('input')[2]
+ kg.oninput=()=>{const v=Number(kg.value.replace(',','.'));kg.setCustomValidity(kg.value&&!(v>0&&v<=2000)?'Introduce un peso entre 0,01 y 2000 kg.':'')}
+ return b
+ }
+ function addBlock(){
+ const b=makeBlock()
+ b.querySelector('button').onclick=()=>{b.remove();numberBlocks()}
+ blocks.append(b);numberBlocks()
+ }
+ blocks.oninput=preview
+ el('more').onclick=addBlock
+ addBlock()
+ el('log').onsubmit=async e=>{
+ e.preventDefault()
+ const rows=readBlocks()
+ if(!clientId){
+ if(prepared.length&&prepared.some(id=>data.rows.some(r=>r.id===id)))return alert('Ya hay bloques de este ejercicio en la hoja. Revisa el historial antes de repetir.')
+ prepared=rows.map(()=>crypto.randomUUID())
+ const box=el('tsv')
+ box.value=rows.map((r,i)=>[r.d,r.m,r.s,r.r,String(r.k).replace('.',','),prepared[i]].join('\t')).join('\n')
+ el('openSheet').href=sheetLink+'&range=A'+firstEmpty
+ el('paste').hidden=false
+ try{await navigator.clipboard.writeText(box.value);el('msg').textContent='Copiado. Falta pegar en la hoja.'}
+ catch{box.focus();box.select();el('msg').textContent='Selecciona todo el texto y cópialo.'}
+ return
+ }
+ const records=[...new Set(rows.filter(r=>!data.rows.some(x=>x.m===r.m&&x.r===r.r&&x.k>=r.k)).map(r=>r.r))]
+ if(await save({...data,rows:[...rows,...data.rows]})){
+ blocks.replaceChildren();addBlock();render()
+ el('msg').textContent='Guardado · '+summary(rows)+(records.length?' · Nueva marca para '+records.join(' y ')+' rep.':'')
+ }
  }
  function line(id,a,b){
  const div=document.createElement('div');div.className='line'
  const span=document.createElement('span');span.textContent=a;div.append(span,b);el(id).append(div)
  }
+ async function remove(next){
+ const prior=data,name=move.value
+ if(!await save(next))return
+ options(next.moves.includes(name)?name:next.moves[0])
+ el('undo').hidden=false
+ el('undo').onclick=async()=>{if(await save(prior))options(name)}
+ }
+ el('rename').onclick=async()=>{
+ const old=move.value,m=prompt('Nombre del movimiento',old)?.trim()
+ if(!m||m===old)return
+ if(m.length>65||data.moves.some(x=>x!==old&&x.toLowerCase()===m.toLowerCase()))return alert('Elige un nombre único de hasta 65 caracteres.')
+ if(await save({...data,moves:data.moves.map(x=>x===old?m:x),rows:data.rows.map(x=>x.m===old?{...x,m}:x)}))options(m)
+ }
+ el('removeMove').onclick=()=>{
+ const name=move.value,count=data.rows.filter(x=>x.m===name).length
+ if(data.moves.length===1)return alert('Añade otro movimiento antes de eliminar el último.')
+ if(count?prompt('Se eliminarán los '+count+' bloques y las marcas de «'+name+'». Escribe el nombre del movimiento para confirmar.')===name:confirm('¿Eliminar «'+name+'»?'))remove({...data,moves:data.moves.filter(x=>x!==name),rows:data.rows.filter(x=>x.m!==name)})
+ }
+ const editor=el('editor')
+ el('cancel').onclick=()=>editor.close()
+ function edit(row){
+ const b=makeBlock()
+ b.querySelector('.line').remove()
+ el('changeFields').replaceChildren(b)
+ const [sets,reps,kg]=b.querySelectorAll('input')
+ sets.value=row.s??1;reps.value=row.r;kg.value=String(row.k).replace('.',',')
+ const sel=el('changeMove'),day=el('changeDay')
+ sel.replaceChildren(...data.moves.map(x=>new Option(x,x)));sel.value=row.m
+ day.max=today();day.value=row.d
+ el('correct').onsubmit=async e=>{
+ e.preventDefault()
+ const updated={...row,m:sel.value,d:day.value,s:+sets.value,r:+reps.value,k:Number(kg.value.replace(',','.'))}
+ if(await save({...data,rows:data.rows.map(x=>x===row?updated:x)})){
+ editor.close();options(updated.m);el('msg').textContent='Bloque actualizado · '+label(updated)
+ }
+ }
+ editor.showModal()
+ }
  function render(){
+ el('msg').textContent=''
  let rows=data.rows.filter(x=>x.m===move.value).sort((a,b)=>b.d.localeCompare(a.d))
  el('history').textContent=el('pr').textContent=rows.length?'':'Todavía no hay series.'
  for(const d of new Set(rows.map(r=>r.d))){
@@ -101,7 +319,13 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  head.textContent=date(d);total.textContent=summary(dayRows)
  el('history').append(head,total)
  for(let r of dayRows){
- line('history',detail(r),n(r.s*r.r*r.k)+' kg de volumen')
+ if(!clientId){const link=document.createElement('a');link.textContent='Editar en Sheets';link.target='_blank';link.rel='noopener';link.href=sheetLink+'&range=A'+r.sheetRow;line('history',detail(r),link);continue}
+ let btn=document.createElement('button');btn.textContent='Eliminar'
+ btn.className='danger'
+ btn.onclick=()=>{if(confirm('¿Eliminar este bloque de '+r.m+'? '+label(r)))remove({...data,rows:data.rows.filter(x=>x!==r)})}
+ const actions=document.createElement('div'),update=document.createElement('button')
+ actions.className='actions';update.textContent='Editar';update.onclick=()=>edit(r)
+ actions.append(update,btn);line('history',detail(r),actions)
  }
  }
  for(let count of [...new Set(rows.map(x=>x.r))].sort((a,b)=>a-b)){
@@ -130,6 +354,9 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  base.onchange=el('pct').oninput=el('step').onchange=calculate;calculate()
  }
  move.onchange=render;el('refresh').onclick=refresh;refresh()
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+ function validate(x){
+ if(!Array.isArray(x.moves)||!x.moves.length||!x.moves.every(m=>typeof m==='string'&&m.trim()&&m.length<=65)||!Array.isArray(x.rows)||!x.rows.every(r=>x.moves.includes(r.m)&&(r.s===undefined||Number.isInteger(r.s)&&r.s>0&&r.s<=999)&&Number.isFinite(r.k)&&r.k>0&&r.k<=2000&&Number.isInteger(r.r)&&r.r>0&&r.r<=9999&&typeof r.d==='string'&&new Date(r.d).toISOString().slice(0,10)===r.d&&r.d<='9999-12-31'))throw Error()
+ }
+
 }
 </script></body></html>
