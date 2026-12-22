@@ -53,7 +53,7 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  <section class="award" aria-live="polite">
  <svg viewBox="0 0 72 88" aria-hidden="true"><path fill="#8bbafc" d="M3 1h21l19 33-16 9z"/><path fill="#5987ee" d="M69 1H48L29 34l16 9z"/><circle cx="36" cy="53" r="32" fill="#ffda70"/><circle cx="36" cy="53" r="26" fill="#efa820" stroke="#fff1b1" stroke-width="2"/><path fill="#fff5c3" d="M36 32l6 14 15 1-12 10 4 15-13-8-13 8 4-15-12-10 15-1z"/></svg>
  <div><p id="awardTitle"></p><strong id="awardKg"></strong><p id="awardNote"></p></div></section>
- <div class="line"><span id="cloudState" role="status">Conectando…</span><button id="refresh">Actualizar</button></div><dialog id="editor"><form id="correct"><h2>Editar bloque</h2>
+ <div class="line"><span id="cloudState" role="status">Conectando…</span><div class="actions"><button id="googleConnect" hidden>Conectar Google</button><button id="refresh">Actualizar</button></div></div><dialog id="editor"><form id="correct"><h2>Editar bloque</h2>
  <label>Movimiento<select id="changeMove"></select></label>
  <label>Fecha<input id="changeDay" type="date" min="1900-01-01" required></label>
  <div id="changeFields"></div><button class="save">Guardar cambios</button>
@@ -92,22 +92,27 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  const endpoint='https://sheets.googleapis.com/v4/spreadsheets/1b2cXOO3s_Vt5dn17GCzRcr9AJ-kqN20wINHeKMSQzDo'
  const state=el('cloudState')
  let data={moves:[],rows:[]},busy=false,available=false,token='',until=0
- const connected=()=>token&&Date.now()<until
+ const connected=()=>Boolean(token&&Date.now()<until)
+ const connectButton=el('googleConnect')
+ function updateAuth(){
+ connectButton.hidden=!clientId
+ connectButton.textContent=connected()?'Desconectar Google':'Conectar Google'
+ }
  function authorize(){
  if(connected())return Promise.resolve()
  return new Promise((resolve,reject)=>{
  if(!window.google?.accounts?.oauth2)return reject(Error('Google no está disponible. Recarga la página y vuelve a intentarlo.'))
  const fail=()=>reject(Error('Google no ha autorizado el guardado. Usa la cuenta con permiso de edición y permite las ventanas emergentes.'))
  google.accounts.oauth2.initTokenClient({client_id:clientId,scope:'https://www.googleapis.com/auth/spreadsheets',include_granted_scopes:false,error_callback:fail,callback:r=>{
- if(!r.access_token)return fail()
- token=r.access_token;until=Date.now()+(Number(r.expires_in)-60)*1000;resolve()
+ if(!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/spreadsheets'))return fail()
+ token=r.access_token;until=Date.now()+Math.max(1,Number(r.expires_in)-60)*1000;updateAuth();resolve()
  }}).requestAccessToken({prompt:''})
  })
  }
  async function api(path,body){
  const res=await fetch(endpoint+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'})
  if(!res.ok){
- if([401,403].includes(res.status)){token='';throw Error('Comprueba que has elegido la cuenta de Google con permiso de edición.')}
+ if([401,403].includes(res.status)){token='';updateAuth();throw Error('Comprueba que has elegido la cuenta de Google con permiso de edición.')}
  throw Error('Google Sheets respondió con el código '+res.status)
  }
  return res.json()
@@ -134,10 +139,11 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  busy=on
  for(const x of document.querySelectorAll('#cf form,#cf details,#history,#undo,#move'))x.inert=on||!available
  el('refresh').disabled=on
+ connectButton.disabled=on
  }
  async function refresh(){
  if(busy||editor.open)return
- lock(true);state.textContent='Leyendo Google Sheets…'
+ updateAuth();lock(true);state.textContent='Leyendo Google Sheets…'
  try{
  const result=await read()
  data=result.model;available=true
@@ -148,8 +154,8 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  }
  options(data.moves.includes(move.value)?move.value:data.moves[0])
  el('undo').hidden=true
- state.textContent='Google Sheets · '+data.rows.length+' bloques'
- }catch(e){state.textContent='Error de lectura. Pulsa Actualizar.'}
+ state.textContent='Google Sheets · '+data.rows.length+' bloques'+(connected()?' · Edición autorizada':'')
+ }catch(e){state.textContent='Error de lectura. Pulsa Actualizar.';console.error(e)}
  finally{lock(false)}
  }
  const signature=model=>JSON.stringify([model.moves.slice().sort(),model.rows.map(x=>JSON.stringify([x.id,x.d,x.m,x.s,x.r,x.k])).sort()])
@@ -177,21 +183,21 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  }
  function changes(source,next){
  const requests=[]
- function diff(sheetId,oldRows,newRows,key,width){
- const map=new Map(newRows.map(row=>[key(row),row]))
- if(map.size!==newRows.length)throw Error('Hay identificadores duplicados.')
- const cells=row=>({values:row.map(v=>({userEnteredValue:typeof v==='number'?{numberValue:v}:{stringValue:v}}))})
- oldRows.forEach((old,i)=>{
- if(!old.length)return
- const id=key(old,i),row=map.get(id)
- map.delete(id)
- if(JSON.stringify(old)===JSON.stringify(row))return
- requests.push({updateCells:{range:{sheetId,startRowIndex:i+1,endRowIndex:i+2,startColumnIndex:0,endColumnIndex:width},rows:row?[cells(row)]:[],fields:'userEnteredValue'}})
- })
+ const cells=row=>({values:row.map(v=>({userEnteredValue:typeof v==='number'?{numberValue:v}:{stringValue:String(v)}}))})
+ function diff(sheetId,oldEntries,newEntries,width){
+ const map=new Map(newEntries.map(x=>[x.id,x.values]))
+ if(map.size!==newEntries.length||new Set(oldEntries.map(x=>x.id)).size!==oldEntries.length)throw Error('Hay identificadores duplicados.')
+ for(const old of oldEntries){
+ const row=map.get(old.id)
+ map.delete(old.id)
+ if(JSON.stringify(old.values)===JSON.stringify(row))continue
+ requests.push({updateCells:{range:{sheetId,startRowIndex:old.index,endRowIndex:old.index+1,startColumnIndex:0,endColumnIndex:width},rows:row?[cells(row)]:[],fields:'userEnteredValue'}})
+ }
  if(map.size)requests.push({appendCells:{sheetId,rows:Array.from(map.values(),cells),fields:'userEnteredValue'}})
  }
- diff(913235,source.moves,next.moves.map(x=>[x]),r=>r[0],1)
- diff(314672146,source.rows,next.rows.map(x=>[x.d,x.m,x.s??1,x.r,x.k,x.id||crypto.randomUUID()]),(r,i)=>r[5]||'row-'+i,6)
+ const values=x=>[x.d,x.m,x.s??1,x.r,x.k,x.id]
+ diff(913235,source.moves.flatMap((r,i)=>r[0]?[{id:r[0],index:i+1,values:[r[0]]}]:[]),next.moves.map(x=>({id:x,values:[x]})),1)
+ diff(314672146,source.model.rows.map(x=>({id:x.id,index:x.sheetRow-1,values:values(x)})),next.rows.map(x=>({id:x.id,values:values(x)})),6)
  return requests
  }
  const sheetLink='https://docs.google.com/spreadsheets/d/1b2cXOO3s_Vt5dn17GCzRcr9AJ-kqN20wINHeKMSQzDo/edit#gid=314672146'
@@ -201,6 +207,19 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  el('guide').textContent='El guardado directo está pendiente de autorización. Prepara los bloques aquí y pégalos juntos en Google Sheets.'
  el('log').querySelector('.save').textContent='Copiar entrenamiento para Sheets'
  el('add').querySelector('button').textContent='Usar'
+ }
+ updateAuth()
+ connectButton.onclick=async()=>{
+ if(busy)return
+ if(connected()){
+ const oldToken=token;token='';until=0;updateAuth()
+ google.accounts.oauth2.revoke(oldToken,()=>{})
+ await refresh();return
+ }
+ lock(true)
+ try{await authorize()}catch(e){alert(e.message)}
+ finally{lock(false)}
+ await refresh()
  }
  const move=el('move'),base=el('base')
  function options(m){move.replaceChildren(...data.moves.map(x=>new Option(x,x)));if(m)move.value=m;render()}
@@ -355,7 +374,7 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  }
  move.onchange=render;el('refresh').onclick=refresh;refresh()
  function validate(x){
- if(!Array.isArray(x.moves)||!x.moves.length||!x.moves.every(m=>typeof m==='string'&&m.trim()&&m.length<=65)||!Array.isArray(x.rows)||!x.rows.every(r=>x.moves.includes(r.m)&&(r.s===undefined||Number.isInteger(r.s)&&r.s>0&&r.s<=999)&&Number.isFinite(r.k)&&r.k>0&&r.k<=2000&&Number.isInteger(r.r)&&r.r>0&&r.r<=9999&&typeof r.d==='string'&&new Date(r.d).toISOString().slice(0,10)===r.d&&r.d<='9999-12-31'))throw Error()
+ if(!Array.isArray(x.moves)||!x.moves.length||!x.moves.every(m=>typeof m==='string'&&m.trim()&&m.length<=65)||!Array.isArray(x.rows)||!x.rows.every(r=>x.moves.includes(r.m)&&(r.s===undefined||Number.isInteger(r.s)&&r.s>0&&r.s<=999)&&Number.isFinite(r.k)&&r.k>0&&r.k<=2000&&Number.isInteger(r.r)&&r.r>0&&r.r<=9999&&typeof r.d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.d)&&Number.isFinite(Date.parse(r.d))&&new Date(r.d).toISOString().slice(0,10)===r.d&&r.d<='9999-12-31'))throw Error('Revisa el movimiento, la fecha, las series, las repeticiones y el peso.')
  }
 
 }
