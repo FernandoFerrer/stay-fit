@@ -74,7 +74,8 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  <strong id="target" aria-live="polite"></strong><p>Pesos de trabajo · kg</p><div class="bars" id="bars"></div>
  <p>Para 1 repetición se usa el peso levantado. De 2 a 10 se aplica Epley (peso × (1 + repeticiones / 30)). La estimación es orientativa y supone una serie cercana al máximo. Las series más largas solo cuentan para el historial y los récords.</p></section></div>
  <section><h2>Historial del movimiento</h2><div id="history"></div></section>
- <section><h2>Copia de seguridad</h2><p>Las series se guardan solo en este navegador. Exporta una copia antes de borrar los datos o cambiar de móvil.</p><button id="backup">Exportar</button> <button id="restore">Importar copia</button><input id="file" style="display:none" type="file" accept=".json"></section>`
+ <section><h2>Compartir con otro móvil</h2><p>Envía una copia de las marcas de Maribel. El otro móvil podrá añadirlas sin borrar las suyas. Solo quien reciba el enlace debe abrirlo.</p><button id="sendCopy">Compartir marcas</button> <button id="restore">Importar archivo</button><p id="transfer" role="status"></p></section>
+ <section><h2>Copia de seguridad</h2><p>Los datos se guardan en este navegador. Compartir envía una copia puntual. Exporta el historial antes de borrar datos.</p><button id="backup">Exportar</button><input id="file" style="display:none" type="file" accept=".json"></section>`
  const key='stayfit.maribel.v1', today=()=>new Date().toLocaleDateString('sv-SE')
  const n=x=>x.toLocaleString('es-ES',{maximumFractionDigits:2}), date=d=>d.split('-').reverse().join('/')
  const estimate=r=>r.k*(r.r===1?1:1+r.r/30)
@@ -234,6 +235,56 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  base.onchange=el('pct').oninput=el('step').onchange=calculate;calculate()
  }
  move.onchange=render;options()
+ function validate(x){
+ if(!Array.isArray(x.moves)||!x.moves.length||!x.moves.every(m=>typeof m==='string'&&m.trim()&&m.length<=65)||!Array.isArray(x.rows)||!x.rows.every(r=>x.moves.includes(r.m)&&(r.s===undefined||Number.isInteger(r.s)&&r.s>0&&r.s<=999)&&Number.isFinite(r.k)&&r.k>0&&r.k<=2000&&Number.isInteger(r.r)&&r.r>0&&r.r<=9999&&typeof r.d==='string'&&new Date(r.d).toISOString().slice(0,10)===r.d&&r.d<='9999-12-31'))throw Error()
+ }
+ function merged(a,b){
+ const moves=[...new Set([...a.moves,...b.moves])]
+ const rows=a.rows.slice(), counts=new Map()
+ const sig=r=>JSON.stringify([r.m,r.d,r.s??1,r.r,r.k])
+ for(const row of rows)counts.set(sig(row),(counts.get(sig(row))||0)+1)
+ for(const row of b.rows){
+ const id=sig(row)
+ if(counts.get(id))counts.set(id,counts.get(id)-1)
+ else rows.push(row)
+ }
+ return {moves,rows}
+ }
+ function combine(x){
+ validate(x)
+ const next=merged(data,x),added=next.rows.length-data.rows.length
+ if(!added&&next.moves.length===data.moves.length)return alert('Ya tienes todas las marcas de esta copia.')
+ if(confirm('¿Añadir '+added+' bloques y '+(next.moves.length-data.moves.length)+' movimientos nuevos a Maribel? Se conservarán tus registros.')&&save(next)){
+ options(x.rows[0]?.m||move.value);alert('Copia integrada. Ahora tienes '+next.rows.length+' bloques.')
+ }
+ }
+ const encode=bytes=>{let str='';for(const b of bytes)str+=String.fromCharCode(b);return btoa(str).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')}
+ const decode=str=>Uint8Array.from(atob(str.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))
+ async function zip(bytes,Stream){
+ return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new Stream('gzip'))).arrayBuffer())
+ }
+ el('sendCopy').onclick=async()=>{
+ const status=el('transfer')
+ try{
+ if(!data.rows.length)return alert('No hay marcas en este navegador. Abre el perfil en el móvil donde las guardaste.')
+ const packed=await zip(JSON.stringify(data),CompressionStream)
+ const url=location.origin+location.pathname+'?perfil=maribel&v=transfer1#copia='+encode(packed)
+ if(url.length>6000)throw Error()
+ if(navigator.share)await navigator.share({title:'Stay Fit · Maribel',url})
+ else {await navigator.clipboard.writeText(url);status.textContent='Enlace copiado. Envíalo por privado a Maribel.'}
+ }catch(e){if(e.name!=='AbortError')status.textContent='Pulsa Exportar y envía el archivo a Maribel. En su móvil, pulsa Importar archivo.'}
+ }
+ async function receive(){
+ if(!location.hash.startsWith('#copia='))return
+ const raw=location.hash.slice(7)
+ try{
+ if(raw.length>6000)throw Error()
+ const x=JSON.parse(new TextDecoder().decode(await zip(decode(raw),DecompressionStream)))
+ combine(x)
+ history.replaceState(null,'',location.pathname+location.search)
+ }catch{alert('No se pudo leer el enlace. Usa Importar archivo.')}
+ }
+ receive()
  el('backup').onclick=()=>{
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='Maribel-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
  }
@@ -241,8 +292,7 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  el('file').onchange=async e=>{
  try{
  let x=JSON.parse(await e.target.files[0].text())
- if(!Array.isArray(x.moves)||!x.moves.length||!x.moves.every(m=>typeof m==='string'&&m.trim()&&m.length<=65)||!Array.isArray(x.rows)||!x.rows.every(r=>x.moves.includes(r.m)&&(r.s===undefined||Number.isInteger(r.s)&&r.s>0&&r.s<=999)&&Number.isFinite(r.k)&&r.k>0&&r.k<=2000&&Number.isInteger(r.r)&&r.r>0&&r.r<=9999&&typeof r.d==='string'&&new Date(r.d).toISOString().slice(0,10)===r.d&&r.d<=today()))throw Error()
- if(confirm('¿Sustituir todos los datos de Maribel por las '+x.rows.length+' bloques de la copia?')&&save(x))options()
+ combine(x)
  }catch{alert('Copia no válida')}finally{e.target.value=''}
  }
 }
