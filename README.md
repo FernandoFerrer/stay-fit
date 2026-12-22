@@ -14,6 +14,13 @@ En la hoja Stay Fit, selecciona **Compartir → Acceso general → Cualquier per
 
 Si cambia la estructura de la hoja, actualiza `connector.mjs`. Las series directas y secundarias se mantienen separadas. Un color más intenso representa más series dentro del período, no una valoración de salud. La aplicación no escribe ni modifica registros.
 
+
+## Perfil de Maribel
+
+La ruta `?perfil=maribel` consulta las pestañas `Maribel · Movimientos` y `Maribel · Bloques` del mismo libro. Mantiene los entrenamientos de Fer separados.
+
+La escritura directa usa Google Identity Services y la API de Google Sheets con la cuenta del usuario. Para activarla, se necesita un proyecto de Google Cloud con Sheets API habilitada, una pantalla de consentimiento y un cliente OAuth de tipo aplicación web con origen JavaScript autorizado `https://fernandoferrer.github.io`. El identificador público del cliente se configura en `const clientId` en `index.html`. Si la aplicación está en modo pruebas, autoriza las cuentas de los usuarios de prueba. No incluyas secretos ni tokens en el repositorio. La cuenta de Google elegida debe tener permiso de edición en la hoja. Sin cliente configurado, la aplicación conserva la lectura pública y el modo de copia manual, sin afirmar que se ha guardado un entrenamiento.
+
 ## Desarrollo
 
 Sirve los archivos estáticos de la raíz. Ejecuta `node --test tests/*.test.mjs` para validar las métricas y la conversión de datos de Google. La rama `main` es la fuente de publicación de GitHub Pages.
