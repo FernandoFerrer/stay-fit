@@ -117,4 +117,21 @@ begin
 end $$;
 revoke all on function public.stayfit_maribel_read(), public.stayfit_maribel_save(text,jsonb,jsonb) from public, anon, authenticated;
 grant execute on function public.stayfit_maribel_read(), public.stayfit_maribel_save(text,jsonb,jsonb) to authenticated;
+create table public.stayfit_daily (
+  profile text not null references public.stayfit_members(profile),
+  day date not null check(day between date '1900-01-01' and (now() at time zone 'Europe/Madrid')::date),
+  weight_kg numeric(5,2) check(weight_kg > 0 and weight_kg <= 500),
+  sleep_minutes integer check(sleep_minutes between 0 and 1440),
+  energy integer check(energy between 1 and 10),
+  revision uuid not null default gen_random_uuid(),
+  primary key (profile,day),
+  check (num_nonnulls(weight_kg,sleep_minutes,energy) > 0)
+);
+alter table public.stayfit_daily enable row level security;
+revoke all on public.stayfit_daily from public, anon, authenticated;
+grant select,insert,delete on public.stayfit_daily to authenticated;
+grant update(weight_kg,sleep_minutes,energy,revision) on public.stayfit_daily to authenticated;
+create policy household_access on public.stayfit_daily for all to authenticated
+using (exists(select 1 from public.stayfit_members where auth_user_id=(select auth.uid())))
+with check (exists(select 1 from public.stayfit_members where auth_user_id=(select auth.uid())));
 commit;

@@ -40,19 +40,28 @@ export async function activate(code,password){
 export async function ensureAccess(){
   const main=document.querySelector('main');
   main.hidden=true;
-  const gatedControls=['source','demoButton'].map(id=>document.getElementById(id)).filter(Boolean);
-  gatedControls.forEach(control=>control.hidden=true);
+
   const panel=document.createElement('section');
   panel.className='auth-panel';
-  panel.innerHTML='<div class="auth-card"><h1>Stay Fit</h1><p>Acceso privado para Fernando y Maribel.</p><form id="stayfit-login"></form><p id="auth-message" role="status" aria-live="polite"></p><button id="auth-switch" type="button" class="auth-link"></button></div>';
+  panel.innerHTML='<div class="auth-card"><h1>Iniciar sesión</h1><p>Accede a tu cuenta de StayFit.</p><form id="stayfit-login"></form><p id="auth-message" role="status" aria-live="polite"></p><button id="auth-switch" type="button" class="auth-link"></button></div>';
   main.before(panel);
   const form=panel.querySelector('form'),msg=panel.querySelector('#auth-message'),toggle=panel.querySelector('#auth-switch');
   let activation=false,busy=false;
   function showForm(){
+    panel.querySelector('h1').textContent=activation?'Activar cuenta':'Iniciar sesión';
+    panel.querySelector('p').textContent=activation?'Elige una contraseña de 12 a 72 caracteres.':'Accede a tu cuenta de StayFit.';
     form.innerHTML=activation
       ? '<label>Código de activación<input name="code" required maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false"></label><label>Nueva contraseña<input type="password" name="password" minlength="12" maxlength="72" autocomplete="new-password" required></label><label>Repite la contraseña<input type="password" name="confirm" minlength="12" maxlength="72" autocomplete="new-password" required></label><button type="submit">Activar cuenta</button>'
       : '<label>Correo electrónico<input type="email" name="email" required autocomplete="username"></label><label>Contraseña<input type="password" name="password" required autocomplete="current-password"></label><button type="submit">Entrar</button>';
-    toggle.textContent=activation?'Ya tengo una cuenta':'Activar mi cuenta por primera vez';
+    const password=form.elements.password;
+    const visibility=document.createElement('button');
+    visibility.type='button'; visibility.className='visibility';visibility.textContent='Mostrar';
+    visibility.onclick=()=>{
+      password.type=password.type==='text'?'password':'text';
+      visibility.textContent=password.type==='text'?'Mostrar':'Ocultar';
+    };
+    password.after(visibility);
+    toggle.textContent=activation?'Ya tengo una cuenta':'Activar cuenta';
   }
   showForm();
   toggle.onclick=()=>{if(!busy){activation=!activation;msg.textContent='';showForm();}};
@@ -61,8 +70,8 @@ export async function ensureAccess(){
       if(!await getMembership(client))throw new Error('Esta cuenta no tiene acceso a Stay Fit.');
       panel.remove();
       main.hidden=false;
-      gatedControls.forEach(control=>control.hidden=false);
-      const button=document.createElement('button');button.type='button';button.className='text-action';button.textContent='Cerrar sesión';
+      document.body.classList.add('ready');
+      const button=document.createElement('button');button.type='button';button.className='text-action';button.setAttribute('aria-label','Cerrar sesión');button.title='Cerrar sesión';button.dataset.icon='logout';
       document.querySelector('.top-actions').append(button);
       button.onclick=async()=>{button.disabled=true;const {error}=await client.auth.signOut({scope:'local'});if(error){button.disabled=false;alert('No se pudo cerrar sesión.');return;}location.reload();};
       resolve();
@@ -72,7 +81,7 @@ export async function ensureAccess(){
       if(busy)return;
       const fields=new FormData(form),password=String(fields.get('password')||'');
       if(activation&&password!==fields.get('confirm')){msg.textContent='Las contraseñas no coinciden.';return;}
-      busy=true;form.querySelector('button').disabled=toggle.disabled=true;
+      busy=true;form.querySelector('button[type=submit]').disabled=toggle.disabled=true;
       msg.textContent=activation?'Activando cuenta…':'Iniciando sesión…';
       try{
         const client=await getClient();
@@ -87,10 +96,10 @@ export async function ensureAccess(){
         if(error)throw new Error('No se pudo iniciar sesión. Revisa el correo y la contraseña.');
         await enter(client);
       }catch(error){msg.textContent=error.message||'No se pudo conectar.';}
-      finally{busy=false;form.querySelector('button').disabled=toggle.disabled=false;}
+      finally{busy=false;form.querySelector('button[type=submit]').disabled=toggle.disabled=false;}
     };
     (async()=>{
-      busy=true;form.querySelector('button').disabled=toggle.disabled=true;msg.textContent='Comprobando conexión…';
+      busy=true;form.querySelector('button[type=submit]').disabled=toggle.disabled=true;msg.textContent='Comprobando conexión…';
       try{
         const client=await getClient();
         const {data:{session},error}=await client.auth.getSession();
@@ -98,7 +107,7 @@ export async function ensureAccess(){
         if(session){await enter(client);return;}
         msg.textContent='';
       }catch(error){msg.textContent=error.message||'No se pudo conectar. Inténtalo de nuevo.';}
-      finally{busy=false;form.querySelector('button').disabled=toggle.disabled=false;}
+      finally{busy=false;form.querySelector('button[type=submit]').disabled=toggle.disabled=false;}
     })();
   });
 }
@@ -137,4 +146,33 @@ export async function readMaribel(){
 export async function saveMaribel(version,moves,rows){
   const client=await getClient();
   return normalizeMaribel(await result(client.rpc('stayfit_maribel_save',{expected_version:version,next_moves:moves,next_rows:rows})));
+}
+
+export async function readDaily(profile){
+  const client=await getClient();
+  const rows=[];
+  for(let offset=0;;offset+=1000){
+    const part=await result(client.from('stayfit_daily').select('day,weight_kg,sleep_minutes,energy,revision')
+      .eq('profile',profile).order('day',{ascending:false}).range(offset,offset+999));
+    rows.push(...part);
+    if(part.length<1000)return rows;
+  }
+}
+
+// A concurrent edit or a stale delete must not replace another device's changes.
+export async function writeDaily(profile,day,previous,values){
+  const client=await getClient();
+  const table=client.from('stayfit_daily');
+  if(!previous && !values)throw Error('Registro no disponible.');
+  const request=previous
+    ? (values?table.update({...values,revision:crypto.randomUUID()}):table.delete())
+      .eq('profile',profile).eq('day',day).eq('revision',previous.revision)
+    : table.insert({profile,day,...values});
+  return result(request.select('day,weight_kg,sleep_minutes,energy,revision').single());
+}
+
+export async function logFer(isStrength,rows){
+  const client=await getClient();
+  const saved=await result(client.from(isStrength?'fer_strength':'fer_sessions').insert(rows).select('id'));
+  if(saved.length!==rows.length)throw Error('No se pudo confirmar el registro.');
 }

@@ -1,273 +1,138 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#121b29"><title>Stay Fit · Tu entrenamiento</title><link rel="stylesheet" href="style.css?v=6"><style>.muscle .panel-head{flex-wrap:wrap;gap:10px}.muscle .small-segment{max-width:100%}.muscle .small-segment button{flex:1}#metricHint{white-space:normal;line-height:1.4}@media(max-width:600px){.muscle .small-segment{width:100%}.muscle .small-segment button{padding:7px 2px;font-size:clamp(10px,3vw,12px)}}</style></head><body><header class="topbar"><div class="top-inner"><a class="brand" href="./" aria-label="Stay Fit, inicio"><span class="brand-mark" aria-hidden="true"><i></i><i></i></span>Stay Fit</a><div class="top-actions"><span class="source" id="source"><i></i>Supabase</span><button class="text-action" id="demoButton">Ver ejemplo</button><nav class="profiles"><a href="./">Fer</a><a href="?perfil=maribel&v=hoja">Maribel</a></nav></div></div></header><main hidden><div class="heading"><div><h1>Tu entrenamiento</h1><p class="period-date" id="periodDate"></p></div><div class="controls"><div class="segment" aria-label="Período"><button data-mode="week" aria-pressed="true">Semana</button><button data-mode="month" aria-pressed="false">Mes</button><button data-mode="quarter" aria-pressed="false">3 meses</button><button data-mode="all" aria-pressed="false">Todo</button></div><div class="date-nav"><button id="prev" aria-label="Período anterior"><span>‹</span></button><button id="now" aria-label="Ir al período actual">Hoy</button><button id="next" aria-label="Período siguiente"><span>›</span></button></div><button class="refresh" id="refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 1-2.4-5.7L21 8m0-5v5h-5"/></svg><span>Actualizar</span></button></div></div><div class="connection" id="connection" role="status" aria-live="polite">Conectando con Supabase…</div><section class="recommendation" id="recommendation" aria-live="polite" aria-label="Recomendación de entrenamiento semanal"><div class="recommendation-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6m4-9v12m10-12v12m4-9v6M7 12h10M1 12h2m18 0h2"/></svg></div><div class="recommendation-main"><p class="recommendation-label" id="recLabel">Recomendación semanal</p><h2 id="recTitle">Hola, Fernando</h2><p id="recDetail">Cargando tus entrenamientos…</p><p id="recMore" class="rec-more" hidden></p></div><div class="recommendation-stat" id="recStat" hidden><span id="recCount"></span><span>series directas esta semana</span></div></section><section class="metrics" id="metrics" aria-label="Indicadores del período"></section><div class="top-grid"><section class="panel activity"><div class="panel-head"><div><h2>Actividad por día</h2><p>Minutos registrados por tipo de actividad</p></div><span class="total" id="activityTotal"></span></div><div class="chart-wrap" id="activityChart"></div><div class="legend" id="activityLegend"></div></section><section class="panel muscle"><div class="panel-head"><div><h2>Distribución muscular</h2><p id="metricHint">Series por grupo muscular</p></div><div class="small-segment" aria-label="Tipo de series"><button id="combined" aria-pressed="true">Combinadas</button><button id="direct" aria-pressed="false">Directas</button><button id="secondary" aria-pressed="false">Secundarias</button></div></div><div class="muscle-content"><div class="body-card"><div class="body-visual" id="bodyVisual"><img src="body-map.png" alt="Mapa anatómico frontal y posterior de los músculos"/><svg id="bodyOverlay" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg></div><div class="body-label"><span>Anterior</span><span>Posterior</span></div><div class="body-scale"><span>0</span><div></div><span id="muscleMax">0</span></div><div id="selectedMuscle" class="muscle-selection" aria-live="polite">Selecciona una zona</div></div><div class="muscle-bars" id="muscleBars"></div></div><button id="allMuscles" class="subtle">Ver todos los grupos</button></section></div><div class="bottom-grid"><section class="panel evolution"><div class="panel-head"><div><h2>Evolución</h2><p id="evoSubtitle">Series de fuerza</p></div><span class="total" id="change"></span></div><div class="chart-wrap" id="evolutionChart"></div></section><section class="panel physical"><div class="panel-head"><div><h2>Estado físico</h2><p>Datos de perfil y esfuerzo percibido</p></div></div><div id="physicalContent" class="physical-content"></div><p class="muted footnote">El peso del perfil es una referencia inicial, no una medición actual.</p></section></div><section class="panel history"><div class="panel-head"><div><h2>Últimas actividades</h2><p>Registros de fuerza y sesiones del período</p></div><div class="small-segment"><button id="strengthTab" aria-pressed="true">Fuerza</button><button id="sessionsTab" aria-pressed="false">Sesiones</button></div></div><div class="table-wrap" id="table"></div><div class="history-footer"><span id="tableCount"></span><button id="moreRows" class="subtle">Ver más</button></div></section><footer><span>Stay Fit · Tu registro personal</span><span>Datos de Supabase</span></footer></main><style>
-.profiles{display:flex;padding:4px;background:var(--bg);border-radius:24px}
-.profiles a{padding:8px 13px;border-radius:20px;text-decoration:none;color:var(--ink);font:bold 14px system-ui}
-.profiles [aria-current]{background:var(--lime)}
-@media(max-width:680px){.top-inner{flex-wrap:wrap;gap:6px}.top-actions{flex-wrap:wrap}.top-inner:has(#source) .top-actions{display:contents}#source,#demoButton{order:2}}
-#cf{max-width:970px;margin:auto;padding:26px 16px}
-#cf h2{font-size:19px;margin:0 0 16px}
-#cf section{background:white;border:1px solid var(--line);border-radius:20px;padding:20px;margin-top:16px;box-shadow:var(--shadow)}
-#cf label,#cf p{font-size:14px;color:#526174;line-height:1.5;display:block}
-#cf :is(input,select,button){border:1px solid #d5dce5;border-radius:12px;padding:11px;background:white;color:var(--ink);font:inherit;min-width:0;max-width:100%}
-#cf :is(input,select){width:100%;margin:4px 0 10px;font-size:16px}
-#cf button{font-weight:600;font-size:14px}
-#cf .save{background:var(--lime);width:100%;border:0;padding:14px}
-#cf .pair,.cfgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-#cf .hero{background:#172031;color:white}
-#cf .hero p,#cf .hero label{color:#d2dbe9}
-#cf strong{font-size:30px;letter-spacing:-1px}
-#cf .hero strong{color:var(--lime)}
-#cf .line{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #8794ab40;padding:9px 0;gap:6px;flex-wrap:wrap}
-#cf .line span{font-variant-numeric:tabular-nums}
-#cf .bars{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-#cf .bars div{background:#293549;padding:10px 4px;border-radius:10px;text-align:center;font-size:14px}
-#cf .bars b{display:block;color:#b9c9de;margin-bottom:5px}
-@media(max-width:700px){.cfgrid{display:block}#cf section{padding:16px}}
-</style>
-<script type="module">
-import {ensureAccess,readMaribel,saveMaribel} from './supabase.mjs?v=1';
-await ensureAccess();
-const el=id=>document.getElementById(id)
-if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
- document.querySelector('.profiles a').setAttribute('aria-current','page')
- import('./app.mjs?v=6')
-}else{
- el('source').remove()
- el('demoButton').remove()
- document.querySelector('.profiles a:last-child').setAttribute('aria-current','page')
- document.title='Maribel · Stay Fit'
- const main=document.querySelector('main')
- main.id='cf'
- main.innerHTML=`
- <style>
- #cf .award{display:flex;align-items:center;gap:16px;background:linear-gradient(115deg,#182339,#273955);color:white;margin:0;padding:20px}
- #cf .award strong{font-size:38px;color:#ffda70;display:block}
- #cf .award p{color:#e0e7f2;margin:2px 0;overflow-wrap:anywhere}
- #cf .award svg{flex:none;width:62px}
- #cf dialog{width:min(420px,94vw);padding:20px;border:none;border-radius:20px;color:var(--ink)}
- #cf dialog::backdrop{background:#101b32a6}
- #cf .actions{display:flex;gap:6px;flex-wrap:wrap}
- #cf .danger{color:#a12737}
- #cf #undo{position:sticky;top:82px;margin-top:8px;background:var(--ink);color:white;z-index:10;box-shadow:0 6px 25px #0003;white-space:nowrap}
- </style>
- <div class="profile-heading"><h1>Hola, Maribel</h1><p>Tu progreso y marcas de CrossFit</p></div><section class="award" aria-live="polite">
- <svg viewBox="0 0 72 88" aria-hidden="true"><path fill="#8bbafc" d="M3 1h21l19 33-16 9z"/><path fill="#5987ee" d="M69 1H48L29 34l16 9z"/><circle cx="36" cy="53" r="32" fill="#ffda70"/><circle cx="36" cy="53" r="26" fill="#efa820" stroke="#fff1b1" stroke-width="2"/><path fill="#fff5c3" d="M36 32l6 14 15 1-12 10 4 15-13-8-13 8 4-15-12-10 15-1z"/></svg>
- <div><p id="awardTitle"></p><strong id="awardKg"></strong><p id="awardNote"></p></div></section>
- <div class="line"><span id="cloudState" role="status">Conectando…</span><div class="actions"><button id="refresh">Actualizar</button></div></div><dialog id="editor"><form id="correct"><h2>Editar bloque</h2>
- <label>Movimiento<select id="changeMove"></select></label>
- <label>Fecha<input id="changeDay" type="date" min="1900-01-01" required></label>
- <div id="changeFields"></div><button class="save">Guardar cambios</button>
- <button type="button" id="cancel" style="width:100%;margin-top:8px">Cancelar</button></form></dialog>
- <button hidden id="undo">Deshacer eliminación</button>
- <section><label>Movimiento<select id="move"></select></label>
- <details><summary style="cursor:pointer;margin:4px 0 14px">Gestionar movimiento</summary><div class="actions"><button id="rename">Cambiar nombre</button><button class="danger" id="removeMove">Eliminar movimiento</button></div></details>
- <form id="add" class="line"><input style="flex:1" required maxlength="65" aria-label="Nuevo movimiento" id="custom" placeholder="Otro movimiento"><button>Añadir</button></form></section>
- <div class="cfgrid"><div>
- <section><h2>Registrar ejercicio</h2><p><span id="guide">Los bloques se guardan directamente en Stay Fit.</span></p><form id="log">
- <label>Fecha<input id="day" type="date" required min="1900-01-01"></label>
- <div id="blocks"></div>
- <button type="button" id="more">+ Añadir bloque</button>
- <p id="sum" aria-live="polite"></p>
- <button class="save">Guardar ejercicio</button></form><p role="status" id="msg"></p></section>
- <section><h2>Récords personales</h2><div id="pr"></div></section></div>
- <section class="hero"><h2>1RM de referencia para porcentajes</h2><strong id="rm"></strong><p id="origin"></p>
- <label>Serie de referencia<select id="base"></select></label>
- <div class="pair"><label>Porcentaje (%)<input type="number" id="pct" min="1" max="150" step=".1" value="75"></label>
- <label>Redondeo<select id="step"><option value="0">Sin redondeo</option><option>0.5</option><option>1</option><option>2.5</option><option>5</option></select></label></div>
- <strong id="target" aria-live="polite"></strong><p>Pesos de trabajo · kg</p><div class="bars" id="bars"></div>
- <p>Para 1 repetición se usa el peso levantado. De 2 a 10 se aplica Epley (peso × (1 + repeticiones / 30)). La estimación es orientativa y supone una serie cercana al máximo. Las series más largas solo cuentan para el historial y los récords.</p></section></div>
- <section><h2>Historial del movimiento</h2><div id="history"></div></section>
-`
- const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})
- const n=x=>x.toLocaleString('es-ES',{maximumFractionDigits:2}), date=d=>d.split('-').reverse().join('/')
- const estimate=r=>r.k*(r.r===1?1:1+r.r/30)
- const detail=r=>(r.s??1)+' × '+r.r+' con '+n(r.k)+' kg'
- const label=r=>date(r.d)+' · '+detail(r)
- function summary(rows){
- let sets=0,reps=0,volume=0
- for(const x of rows){let s=x.s??1;sets+=s;reps+=s*x.r;volume+=s*x.r*x.k}
- return sets+(sets===1?' serie':' series')+' · '+reps+' rep. · '+n(volume)+' kg de volumen'
- }
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090a0c">
+  <title>StayFit · Tu entrenamiento</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=7">
+</head>
+<body id="resumen">
+  <header class="topbar">
+    <div class="top-inner">
+      <a class="brand" href="#resumen" aria-label="StayFit, inicio"><img src="assets/mark.svg" alt="">STAYFIT</a>
+      <nav class="tabs" aria-label="Secciones">
+        <a href="#resumen" aria-current="location">Resumen</a>
+        <a href="#crossfit" class="only-cf">CrossFit</a>
+        <a href="#fisico">Estado físico</a>
+        <a href="#historial">Historial</a>
+      </nav>
+      <div class="top-actions">
+        <nav class="segment profiles" aria-label="Perfil">
+          <a href="./" id="ferLink">Fer</a>
+          <a href="?perfil=maribel" id="maribelLink">Maribel</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+  <main hidden>
+    <div class="heading">
+      <div class="greeting"><h1 id="greeting"></h1><p><b>Período</b> <span id="periodDate"></span></p></div>
+      <div class="controls">
+        <div class="segment" aria-label="Período">
+          <button data-mode="week">Semana</button><button data-mode="month">Mes</button>
+          <button data-mode="quarter">3 meses</button><button data-mode="all">Todo</button>
+        </div>
+        <div class="date-nav">
+          <button id="prev" aria-label="Período anterior" data-icon="left"></button>
+          <button id="now" aria-label="Ir al período actual"><span>Hoy</span><span id="periodMobile"></span></button>
+          <button id="next" aria-label="Período siguiente" data-icon="right"></button>
+        </div>
+        <button id="refresh" title="Actualizar" aria-label="Actualizar" data-icon="refresh"></button>
+        <button class="save" id="register" data-icon="plus">Registrar</button>
+      </div>
+    </div>
+    <div id="notice" role="status"></div>
+    <section class="banner" aria-live="polite">
+      <img class="athlete" alt="">
+      <div class="message">
+        <p class="eyebrow" data-icon="bolt"><span id="recLabel">Esta semana</span></p>
+        <h2 id="recTitle"></h2>
+        <p id="recDetail"></p>
+        <button class="link" id="recMore" data-after="arrow" hidden>Ver grupos pendientes</button>
+      </div>
+    </section>
 
- const state=el('cloudState')
- let data={moves:[],rows:[],version:''},busy=false,available=false
- function lock(on){
- busy=on
- for(const x of document.querySelectorAll('#cf form,#cf details,#history,#undo,#move'))x.inert=on||!available
- el('refresh').disabled=on
- }
- async function refresh(){
- if(busy||editor.open)return
- lock(true);state.textContent='Leyendo Supabase…'
- try{
- const result=await readMaribel()
- validate(result)
- data=result;available=true
- options(data.moves.includes(move.value)?move.value:data.moves[0])
- el('undo').hidden=true
- state.textContent='Supabase · '+data.rows.length+' bloques'
- }catch(e){state.textContent='Error de lectura. Pulsa Actualizar.';console.error(e)}
- finally{lock(false)}
- }
- const signature=model=>JSON.stringify([model.moves,model.rows.map(x=>JSON.stringify([x.id,x.d,x.m,x.s,x.r,x.k])).sort()])
- async function save(next){
- if(busy||!available)return false
- lock(true);let sent=false
- try{
- validate(next)
- next={...next,rows:next.rows.map(r=>r.id?r:{...r,id:crypto.randomUUID()})}
- state.textContent='Guardando en Supabase…'
- sent=true
- const check=await saveMaribel(data.version,next.moves,next.rows)
- if(signature(check)!==signature(next))throw Error('No se pudo confirmar el resultado.')
- data=check
- el('undo').hidden=true
- state.textContent='Guardado · '+data.rows.length+' bloques'
- return true
- }catch(e){state.textContent=sent?'Revisa el historial antes de repetir.':'No se ha guardado.';el('msg').textContent=e.message+(sent?' Pulsa Actualizar antes de repetir.':'');alert(el('msg').textContent);return false}
- finally{lock(false)}
- }
- const move=el('move'),base=el('base')
- function options(m){move.replaceChildren(...data.moves.map(x=>new Option(x,x)));if(m)move.value=m;render()}
- el('day').value=el('day').max=today()
- el('add').onsubmit=async e=>{
- e.preventDefault()
- let m=el('custom').value.trim()
- if(!m)return
- let found=data.moves.find(x=>x.toLowerCase()===m.toLowerCase())
- if(found||await save({...data,moves:[...data.moves,m]})){options(found||m);el('custom').value=''}
- }
- const blocks=el('blocks')
- function readBlocks(){
- return Array.from(blocks.children,b=>{
- const [sets,reps,kg]=b.querySelectorAll('input')
- return {m:move.value,d:el('day').value,s:+sets.value,r:+reps.value,k:Number(kg.value.replace(',','.'))}
- })
- }
- function preview(){
- const complete=Array.from(blocks.querySelectorAll('input')).every(i=>i.validity.valid)
- el('sum').textContent=complete?summary(readBlocks()):'Indica las repeticiones de cada serie y el peso de la barra con los discos.'
- el('msg').textContent=''
- }
- function numberBlocks(){
- Array.from(blocks.children).forEach((b,i)=>{
- b.querySelector('b').textContent='Bloque '+(i+1)
- b.querySelector('button').hidden=blocks.children.length===1
- })
- preview()
- }
- function makeBlock(){
- const b=document.createElement('div')
- b.innerHTML='<div class="line"><b></b><button type="button">Quitar</button></div><div style="display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px"><label>Series<input type="number" inputmode="numeric" min="1" max="999" value="1" required></label><label>Rep./serie<input type="number" inputmode="numeric" min="1" max="9999" placeholder="3" required></label><label>Peso (kg)<input type="text" inputmode="decimal" pattern="[0-9]{1,4}([.,][0-9]{1,2})?" placeholder="42,5" required></label></div>'
- const kg=b.querySelectorAll('input')[2]
- kg.oninput=()=>{const v=Number(kg.value.replace(',','.'));kg.setCustomValidity(kg.value&&!(v>0&&v<=2000)?'Introduce un peso entre 0,01 y 2000 kg.':'')}
- return b
- }
- function addBlock(){
- const b=makeBlock()
- b.querySelector('button').onclick=()=>{b.remove();numberBlocks()}
- blocks.append(b);numberBlocks()
- }
- blocks.oninput=preview
- el('more').onclick=addBlock
- addBlock()
- el('log').onsubmit=async e=>{
- e.preventDefault()
- const rows=readBlocks()
- const records=[...new Set(rows.filter(r=>!data.rows.some(x=>x.m===r.m&&x.r===r.r&&x.k>=r.k)).map(r=>r.r))]
- if(await save({...data,rows:[...rows,...data.rows]})){
- blocks.replaceChildren();addBlock();render()
- el('msg').textContent='Guardado · '+summary(rows)+(records.length?' · Nueva marca para '+records.join(' y ')+' rep.':'')
- }
- }
- function line(id,a,b){
- const div=document.createElement('div');div.className='line'
- const span=document.createElement('span');span.textContent=a;div.append(span,b);el(id).append(div)
- }
- async function remove(next){
- const prior=data,name=move.value
- if(!await save(next))return
- options(next.moves.includes(name)?name:next.moves[0])
- el('undo').hidden=false
- el('undo').onclick=async()=>{if(await save(prior))options(name)}
- }
- el('rename').onclick=async()=>{
- const old=move.value,m=prompt('Nombre del movimiento',old)?.trim()
- if(!m||m===old)return
- if(m.length>65||data.moves.some(x=>x!==old&&x.toLowerCase()===m.toLowerCase()))return alert('Elige un nombre único de hasta 65 caracteres.')
- if(await save({...data,moves:data.moves.map(x=>x===old?m:x),rows:data.rows.map(x=>x.m===old?{...x,m}:x)}))options(m)
- }
- el('removeMove').onclick=()=>{
- const name=move.value,count=data.rows.filter(x=>x.m===name).length
- if(data.moves.length===1)return alert('Añade otro movimiento antes de eliminar el último.')
- if(count?prompt('Se eliminarán los '+count+' bloques y las marcas de «'+name+'». Escribe el nombre del movimiento para confirmar.')===name:confirm('¿Eliminar «'+name+'»?'))remove({...data,moves:data.moves.filter(x=>x!==name),rows:data.rows.filter(x=>x.m!==name)})
- }
- const editor=el('editor')
- el('cancel').onclick=()=>editor.close()
- function edit(row){
- const b=makeBlock()
- b.querySelector('.line').remove()
- el('changeFields').replaceChildren(b)
- const [sets,reps,kg]=b.querySelectorAll('input')
- sets.value=row.s??1;reps.value=row.r;kg.value=String(row.k).replace('.',',')
- const sel=el('changeMove'),day=el('changeDay')
- sel.replaceChildren(...data.moves.map(x=>new Option(x,x)));sel.value=row.m
- day.max=today();day.value=row.d
- el('correct').onsubmit=async e=>{
- e.preventDefault()
- const updated={...row,m:sel.value,d:day.value,s:+sets.value,r:+reps.value,k:Number(kg.value.replace(',','.'))}
- if(await save({...data,rows:data.rows.map(x=>x===row?updated:x)})){
- editor.close();options(updated.m);el('msg').textContent='Bloque actualizado · '+label(updated)
- }
- }
- editor.showModal()
- }
- function render(){
- el('msg').textContent=''
- let rows=data.rows.filter(x=>x.m===move.value).sort((a,b)=>b.d.localeCompare(a.d))
- el('history').textContent=el('pr').textContent=rows.length?'':'Todavía no hay series.'
- for(const d of new Set(rows.map(r=>r.d))){
- const dayRows=rows.filter(r=>r.d===d)
- const head=document.createElement('h3'),total=document.createElement('p')
- head.textContent=date(d);total.textContent=summary(dayRows)
- el('history').append(head,total)
- for(let r of dayRows){
- let btn=document.createElement('button');btn.textContent='Eliminar'
- btn.className='danger'
- btn.onclick=()=>{if(confirm('¿Eliminar este bloque de '+r.m+'? '+label(r)))remove({...data,rows:data.rows.filter(x=>x!==r)})}
- const actions=document.createElement('div'),update=document.createElement('button')
- actions.className='actions';update.textContent='Editar';update.onclick=()=>edit(r)
- actions.append(update,btn);line('history',detail(r),actions)
- }
- }
- for(let count of [...new Set(rows.map(x=>x.r))].sort((a,b)=>a-b)){
- let best=rows.filter(x=>x.r===count).sort((a,b)=>b.k-a.k)[0]
- line('pr',count+' rep. · '+date(best.d),n(best.k)+' kg')
- }
- let valid=rows.filter(x=>x.r<=10)
- const single=valid.filter(x=>x.r===1).sort((a,b)=>b.k-a.k)[0]
- const record=single||[...valid].sort((a,b)=>estimate(b)-estimate(a))[0]
- el('awardTitle').textContent=move.value+' · '+(single?'1RM realizado':record?'1RM estimado':'1RM')
- el('awardKg').textContent=record?n(estimate(record))+' kg':'—'
- el('awardNote').textContent=record?'Mejor marca histórica · '+label(record):'Registra una serie de 1 a 10 repeticiones.'
- let cutoff=new Date(today()+'T00:00Z');cutoff.setUTCDate(cutoff.getUTCDate()-89)
- let recent=valid.filter(x=>x.d>=cutoff.toISOString().slice(0,10))
- let best=[...recent].sort((a,b)=>estimate(b)-estimate(a))[0]
- base.replaceChildren(new Option(best?'Mejor serie · últimos 90 días':'Selecciona una serie',''),...valid.map((x,i)=>new Option(label(x),i)))
- base.disabled=!valid.length
- function calculate(){
- let r=base.value===''?best:valid[+base.value],rm=r?estimate(r):0,s=+el('step').value
- const weight=p=>{let v=rm*p/100;return r?n(s?Math.round(v/s)*s:v):'—'}
- el('rm').textContent=r?n(rm)+' kg':'—'
- el('origin').textContent=r?label(r):valid.length?'Elige una serie anterior.':'Registra una serie de 1 a 10 repeticiones.'
- el('target').textContent=r&&el('pct').value&&el('pct').checkValidity()?weight(+el('pct').value)+' kg':'—'
- el('bars').innerHTML=[45,50,55,60,65,70,75,80,85,90,95,100].map(p=>'<div><b>'+p+'%</b>'+weight(p)+'</div>').join('')
- }
- base.onchange=el('pct').oninput=el('step').onchange=calculate;calculate()
- }
- move.onchange=render;el('refresh').onclick=refresh;refresh()
- function validate(x){
- if(!Array.isArray(x.moves)||!x.moves.length||!x.moves.every(m=>typeof m==='string'&&m.trim()&&m.length<=65)||!Array.isArray(x.rows)||!x.rows.every(r=>x.moves.includes(r.m)&&(r.s===undefined||Number.isInteger(r.s)&&r.s>0&&r.s<=999)&&Number.isFinite(r.k)&&r.k>0&&r.k<=2000&&Number.isInteger(r.r)&&r.r>0&&r.r<=9999&&typeof r.d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.d)&&Number.isFinite(Date.parse(r.d))&&new Date(r.d).toISOString().slice(0,10)===r.d&&r.d<='9999-12-31'))throw Error('Revisa el movimiento, la fecha, las series, las repeticiones y el peso.')
- }
+    <div id="awardSlot"></div>
+    <section id="metrics" aria-label="Totales del período"></section>
+    <div id="training" class="grid"></div>
+    <div class="grid lower">
+      <section class="panel evolution">
+        <div class="panel-head">
+          <h2>Evolución</h2>
+          <select id="trend" aria-label="Métrica de evolución"></select>
+        </div>
+        <p id="evoSubtitle"></p><div id="evolutionChart" class="chart"></div><p id="change"></p>
+      </section>
+      <section class="panel" id="fisico">
+        <div class="panel-head"><h2>Estado físico</h2><button class="link" id="measure" data-icon="plus">Anotar</button></div>
+        <div id="readings"></div>
+        <p id="profileInfo"></p>
+        <details id="dailyHistory"><summary>Ver mediciones</summary><div id="dailyList"></div></details>
+        <p id="dailyState" role="status"></p>
+      </section>
+    </div>
+    <section class="panel" id="historial"></section>
+    <footer><span id="cloudState" role="status">Conectando…</span><button class="link" id="demoButton">Ver ejemplo</button></footer>
+  </main>
 
-}
-</script></body></html>
+  <dialog id="daily" aria-labelledby="dailyTitle">
+    <form id="dailyForm">
+      <div class="panel-head"><h2 id="dailyTitle">Estado físico</h2><button type="button" class="close" data-icon="close" aria-label="Cerrar"></button></div>
+      <p>Un registro al día. Ambos perfiles pueden verlo.</p>
+      <label>Fecha<input type="date" name="day" required min="1900-01-01"></label>
+      <div class="pair">
+        <label>Peso (kg)<input type="number" step=".01" min=".01" max="500" inputmode="decimal" name="weight"></label>
+        <label>Energía (1–10)<input type="number" min="1" max="10" inputmode="numeric" name="energy"></label>
+      </div>
+      <div class="pair">
+        <label>Sueño (horas)<input type="number" min="0" max="24" inputmode="numeric" name="hours"></label>
+        <label>Minutos extra<input type="number" min="0" max="59" inputmode="numeric" name="minutes"></label>
+      </div>
+      <p id="dailyError" role="alert"></p>
+      <button class="save">Guardar medición</button>
+      <button class="danger" id="deleteDaily" type="button" hidden>Eliminar medición</button>
+    </form>
+  </dialog>
+  <dialog id="coverage" aria-labelledby="coverageTitle">
+    <div class="panel-head"><h2 id="coverageTitle">Esta semana</h2><button class="close" data-icon="close" aria-label="Cerrar"></button></div>
+    <p>Series directas desde el lunes y músculos pendientes de trabajo directo.</p>
+    <div id="groupList"></div>
+  </dialog>
+  <dialog id="entry" aria-labelledby="entryTitle">
+    <div class="panel-head"><h2 id="entryTitle">Registrar · Fer</h2><button class="close" data-icon="close" aria-label="Cerrar"></button></div>
+    <div class="segment small"><button id="sessionMode" aria-pressed="true">Sesión</button><button id="setMode" aria-pressed="false">Series de fuerza</button></div>
+    <form id="ferForm">
+      <label>Fecha<input name="day" type="date" required min="1900-01-01"></label>
+      <fieldset id="sessionFields">
+        <p>Anota la duración una vez por sesión, aunque hagas varios ejercicios.</p>
+        <label>Actividad<input name="activity" list="activities" placeholder="Fuerza, carrera, movilidad…" required maxlength="80"></label>
+        <datalist id="activities"></datalist>
+        <div class="pair">
+          <label>Duración (min)<input type="number" name="duration" min="1" max="1440" inputmode="numeric" required></label>
+          <label>Esfuerzo (1–10)<input type="number" name="rpe" min="1" max="10" step=".5" inputmode="decimal"></label>
+        </div>
+        <label>Distancia (km)<input type="number" name="km" min="0" step=".01" inputmode="decimal"></label>
+      </fieldset>
+      <fieldset id="setFields" hidden disabled>
+        <p>Añade las series de un ejercicio. Registra el tiempo en «Sesión».</p>
+        <label>Ejercicio<input name="exercise" list="exercises" required maxlength="120" placeholder="Ej. Press inclinado"></label>
+        <datalist id="exercises"></datalist>
+        <label>Músculo principal<select name="muscle" required></select></label>
+        <details><summary>Músculos secundarios</summary><div class="pair"><select name="second" aria-label="Primer músculo secundario"></select><select name="third" aria-label="Segundo músculo secundario"></select></div></details>
+        <div class="pair">
+          <label>Carga<select name="unit"><option>Kg totales</option><option>Lastre (kg)</option><option>Placas</option><option>Peso corporal</option></select></label>
+          <label>Medida<select name="measure"><option>Repeticiones</option><option>Segundos</option></select></label>
+        </div>
+        <div id="setRows"></div>
+        <button type="button" id="addSet" data-icon="plus">Añadir serie</button>
+      </fieldset>
+      <label>Notas<input name="notes" maxlength="400" placeholder="Opcional"></label>
+      <p id="entryError" role="alert"></p>
+      <button class="save">Guardar sesión</button>
+    </form>
+  </dialog>
+  <script type="module" src="dashboard.mjs?v=7"></script>
+</body>
+</html>

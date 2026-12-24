@@ -24,3 +24,13 @@ El dashboard de Fer consulta Supabase y conserva el cálculo de las métricas y 
 ## Desarrollo
 
 Sirve los archivos estáticos de la raíz y ejecuta `node --test tests/*.test.mjs`. Los datos ficticios del modo ejemplo no se guardan. `connector.mjs` se conserva como adaptador histórico de lectura para las pruebas de migración, pero no se usa en producción.
+
+## Uso del panel
+
+- El período afecta a los totales, la evolución y las mediciones de ambos perfiles. La recomendación de Fer usa siempre la semana actual. El 1RM y el historial de Maribel incluyen todas las fechas del movimiento elegido.
+- Fer registra la duración una vez por sesión. Para añadir un ejercicio, selecciona **Registrar → Series de fuerza**. Los registros de series no suman minutos. Cada fila puede contener varias series con la misma carga y las mismas repeticiones o segundos.
+- Maribel puede repetir y modificar los bloques de la última fecha antes de guardarlos. Los porcentajes de la calculadora se pueden seleccionar con un toque. El volumen suma series × repeticiones × kg de todos los movimientos del período.
+- **Estado físico → Anotar** guarda peso, sueño o energía. Ambos usuarios autorizados pueden consultar, editar y eliminar estas mediciones. La tabla `stayfit_daily` tiene una fila por perfil y día. La revisión evita sobrescribir una edición concurrente. El peso es el último disponible del período. La variación lo compara con el primero. Las medias excluyen los campos sin registrar.
+- El modo ejemplo de Fer no admite escrituras. Los retratos de los recursos públicos son imágenes genéricas. La fuente Inter se distribuye con su licencia en `assets/OFL.txt`.
+
+El esquema completo para una instalación nueva está en `supabase/schema.sql`. La actualización de la instancia existente solo añade `stayfit_daily`, sus permisos y su política de acceso.

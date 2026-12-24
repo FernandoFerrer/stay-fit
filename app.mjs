@@ -1,95 +1,260 @@
-import {MUSCLES,TYPES,num,key,today,add,monday,period,move,parseStrength,parseSessions,parseProfile,category,within,sum,aggregate,buckets,displayDate,demoData,weeklyRecommendation} from './model.mjs?v=5';
-import {readFer} from './supabase.mjs?v=1';
-import {drawBody} from './body.mjs?v=4';
-const $=id=>document.getElementById(id);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=v=>v==null?'—':new Intl.NumberFormat('es-ES',{maximumFractionDigits:1}).format(v);
-const colors={'Fuerza':'#a5e92f','Cardio':'#69c5f3','Movilidad':'#b8a4f5','Otro':'#a3afbf'};
-const icons={sessions:'<path d="M4 8v8m4-11v14M16 5v14m4-11v8M8 12h8M2 12h2m16 0h2"/>',sets:'<path d="m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5"/>',cardio:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/><path d="M2 12h5l2-4 3 8 2-4h8"/>',days:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>',weight:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 4v5a4 4 0 0 0 8 0V4m-4 5 2-2"/>'};
-const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${icons[k]}</svg>`;
-const state={mode:'week',anchor:today(),data:null,demo:false,phase:'loading',error:'',metric:'combined',activityMetric:'count',allMuscles:false,selectedMuscle:'',tab:'strength',rows:8,loading:false,updatedAt:null};
-const emptyData={strength:[],sessions:[],profile:{}};const activeData=()=>state.demo?demoData(today()):state.data||emptyData;
-function empty(title,details){return `<div class="empty"><strong>${esc(title)}</strong>${esc(details)}</div>`;}
-function chartEmpty(title,details){return `<div class="empty-chart">${empty(title,details)}</div>`;}
+import {MUSCLES,TYPES,num,key,today,date,add,monday,normalize,parseStrength,parseSessions,parseProfile,category,within,sum,aggregate,buckets,displayDate,demoData,weeklyRecommendation} from './model.mjs?v=7';
+import {readFer,logFer} from './supabase.mjs?v=7';
+import {drawBody} from './body.mjs?v=7';
+import {ferSet} from './tracking.mjs?v=7';
+import {$,esc,fmt,duration,metric,icon,state,feedback,empty,trend} from './ui.mjs?v=7';
+
+const colors={Fuerza:'#d4fc3d',Cardio:'#82d4fe',Movilidad:'#c6a2ff',Otro:'#ffb994'};
+Object.assign(state,{data:null,metric:'combined',activityMetric:'minutes',selectedMuscle:'',tab:'strength',rows:8,loading:true});
+const activeData=()=>state.demo?demoData(today()):state.data||{strength:[],sessions:[],profile:{}};
+let renderAll;
+export const dates=()=>{const d=activeData();return [...d.strength,...d.sessions].map(r=>r.date);};
 function setPressed(ids,selected){ids.forEach(id=>$(id).setAttribute('aria-pressed',String(id===selected)));}
-function showConnection(){const el=$('connection'),source=$('source');el.className='connection';source.className='source';source.innerHTML='<i></i>Supabase';$('demoButton').textContent=state.demo?'Ver datos reales':'Ver ejemplo';$('refresh').disabled=state.loading;$('refresh').querySelector('svg').classList.toggle('spin',state.loading);if(state.demo){el.classList.add('demo');el.innerHTML='<span class="demo-alert">DEMO</span> Datos ficticios para explorar el dashboard. No se guardan en Supabase.';source.innerHTML='<i></i>Modo ejemplo';return;}if(state.loading){el.textContent='Leyendo Supabase…';return;}if(state.phase==='ready'){source.classList.add('connected');el.textContent=`Supabase conectado · actualizado ${state.updatedAt.toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'})}`;return;}if(state.phase==='error'){el.classList.add('error');source.classList.add('error');el.textContent=(state.data?'Datos anteriores (sin actualizar). ':'')+(state.error||'No se pudo leer Supabase.');return;}el.textContent='Conectando con Supabase…';}
-function metric(iconName,value,label,detail,cls=''){return `<div class="metric"><div class="metric-icon ${cls}">${icon(iconName)}</div><div><div class="metric-value">${esc(value)}</div><div class="metric-label">${esc(label)}</div>${detail?`<div class="metric-detail">${esc(detail)}</div>`:''}</div></div>`;}
-function setupActivityControl(){
-  const toggle=$('activityTotal');toggle.className='small-segment';toggle.setAttribute('role','group');toggle.setAttribute('aria-label','Medida de actividad');
-  toggle.innerHTML='<button id="activityCount" aria-pressed="true">Actividades</button><button id="activityMinutes" aria-pressed="false">Minutos</button>';
-  const note=document.createElement('p');note.className='muted footnote';note.id='activityNote';$('activityLegend').after(note);
-  $('activityCount').onclick=()=>{state.activityMetric='count';render();};
-  $('activityMinutes').onclick=()=>{state.activityMetric='minutes';render();};
+
+export function init(update){
+  renderAll=update;
+  $('training').innerHTML=`
+    <section class="panel activity">
+      <div class="panel-head"><h2>Actividad</h2><div class="segment small"><button id="activityCount">Sesiones</button><button id="activityMinutes">Minutos</button></div></div>
+      <p id="activitySubtitle"></p><div class="chart" id="activityChart"></div>
+      <div class="legend" id="activityLegend"></div><p id="activityNote"></p>
+    </section>
+    <section class="panel muscle">
+      <div class="panel-head"><h2>Mapa muscular</h2>
+        <div class="segment small"><button id="combined" aria-pressed="true">Combinadas</button><button id="direct">Directas</button><button id="secondary">Secundarias</button></div>
+      </div>
+      <div class="muscle-content">
+        <div class="body-card">
+          <div class="body-visual"><img src="body-map.png" alt="Mapa muscular frontal y posterior"><svg id="bodyOverlay" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+          <div id="selectedMuscle" aria-live="polite"></div>
+        </div>
+        <div><div id="muscleBars"></div><button id="allMuscles" class="link"></button></div>
+      </div>
+      <p id="metricHint"></p><span id="muscleMax" hidden></span>
+    </section>`;
+  $('historial').innerHTML=`
+    <div class="panel-head"><h2>Historial</h2>
+      <div class="segment small"><button id="strengthTab" aria-pressed="true">Fuerza</button><button id="sessionsTab">Sesiones</button></div>
+      <label class="search" data-icon="search"><input id="filter" type="search" placeholder="Buscar ejercicio…" aria-label="Buscar en el historial"></label>
+    </div>
+    <div id="table"></div><div class="history-footer"><span id="tableCount"></span><button id="moreRows" class="link">Ver más</button></div>`;
+  $('trend').replaceChildren(new Option('Series de fuerza','sets'),new Option('Tiempo activo','minutes'),new Option('Cardio','cardio'),new Option('Días activos','active'));
+  $('activityCount').onclick=()=>{state.activityMetric='count';update();};
+  $('activityMinutes').onclick=()=>{state.activityMetric='minutes';update();};
+  const metrics=['combined','direct','secondary'];
+  for(const id of metrics)$(id).onclick=()=>{state.metric=id;setPressed(metrics,id);update();};
+  $('allMuscles').onclick=()=>{state.allMuscles=!state.allMuscles;update();};
+  for(const id of ['strength','sessions'])$(id+'Tab').onclick=()=>{
+    state.tab=id;state.rows=8;$('filter').value='';
+    setPressed(['strengthTab','sessionsTab'],id+'Tab');update();
+  };
+  $('filter').oninput=()=>{state.rows=8;update();};
+  $('moreRows').onclick=()=>{state.rows+=12;update();};
+  $('recMore').onclick=()=>$('coverage').showModal();
+  $('demoButton').onclick=()=>{
+    state.demo=!state.demo;
+    state.anchor=state.demo?add(monday(today()),-1):today();
+    state.rows=8;
+    feedback(state.demo?'Modo ejemplo · Datos ficticios. El registro está desactivado.':state.error||'',!!state.error&&!state.demo);
+    update();scrollTo(0,0);
+  };
+  setupEntry();
 }
 function drawActivity(p,agg,known){
   const count=state.activityMetric==='count',missing=agg.sessionCount-agg.durationCount;
   setPressed(['activityCount','activityMinutes'],count?'activityCount':'activityMinutes');
-  document.querySelector('.activity .panel-head p').textContent=!known?'Por tipo de actividad':count?`${fmt(agg.sessionCount)} actividades registradas`:`${agg.durationCount?fmt(agg.minutes)+' min registrados':'Sin duración registrada'}`;
+  $('activitySubtitle').textContent=known?fmt(agg.sessionCount)+' sesiones'+(agg.durationCount?' · '+duration(agg.minutes):''):'Por tipo de actividad';
   $('activityNote').textContent=known&&missing?(count?`${fmt(agg.minutes)} min registrados · ${missing} sin duración`:`${missing} actividades sin duración no incluidas en esta vista.`):'';
   $('activityLegend').innerHTML=TYPES.map(t=>`<span><i class="swatch" style="background:${colors[t]}"></i>${t}</span>`).join('');
-  if(!known){$('activityChart').innerHTML=chartEmpty('Conecta tus datos','Las sesiones aparecerán aquí.');return;}
+  if(!known){$('activityChart').innerHTML=empty('Conecta tus datos','Las sesiones aparecerán aquí.');return;}
   const bs=buckets(p,agg,state.mode);
   for(const b of bs){
     b.values=count?b.counts:Object.fromEntries(TYPES.map(t=>[t,0]));
     if(!count)for(const r of agg.sessions)if(within(r,b))b.values[category(r.type)]+=r.minutes??0;
   }
   const max=Math.max(0,...bs.map(b=>sum(TYPES,t=>b.values[t])));
-  if(!max){$('activityChart').innerHTML=count?chartEmpty('Sin actividades registradas','No hay sesiones en este período.'):chartEmpty('Sin minutos registrados','Selecciona Actividades para ver las sesiones.');return;}
-  const W=760,H=252,L=46,R=15,T=22,B=44,plotW=W-L-R,plotH=H-T-B,step=plotW/bs.length,bar=Math.min(62,step*.66);
+  if(!max){$('activityChart').innerHTML=count?empty('Sin actividades registradas','No hay sesiones en este período.'):empty('Sin minutos registrados','Selecciona Actividades para ver las sesiones.');return;}
+  const W=550,H=230,L=38,R=14,T=22,B=44,plotW=W-L-R,plotH=H-T-B,step=plotW/bs.length,bar=Math.min(62,step*.66);
   const tick=count?Math.max(1,Math.ceil(max/4)):Math.max(5,Math.ceil(max/20)*5),scaleMax=tick*4,y=v=>T+plotH-v/scaleMax*plotH;
   let out=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${count?'Actividades registradas por período':'Minutos registrados por período'}">`;
-  for(let i=0;i<=4;i++){const v=tick*i,yy=y(v);out+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#e4e9ef"/><text x="${L-8}" y="${yy+4}" text-anchor="end">${fmt(v)}</text>`;}
+  for(let i=0;i<=4;i++){const v=tick*i,yy=y(v);out+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" /><text x="${L-8}" y="${yy+4}" text-anchor="end">${fmt(v)}</text>`;}
   bs.forEach((b,i)=>{
     const x=L+step*(i+.5);let base=0;
-    for(const t of TYPES){const v=b.values[t];if(v){out+=`<rect x="${x-bar/2}" y="${y(base+v)}" width="${bar}" height="${Math.max(1,y(base)-y(base+v))}" fill="${colors[t]}" rx="3"><title>${esc(displayDate(b.start))} · ${t}: ${fmt(v)} ${count?(v===1?'actividad':'actividades'):'min'}</title></rect>`;base+=v;}}
+    for(const t of TYPES){const v=b.values[t];if(v){out+=`<rect x="${x-bar/2}" y="${y(base+v)}" width="${bar}" height="${Math.max(1,y(base)-y(base+v))}" fill="${colors[t]}" rx="2"><title>${esc(displayDate(b.start))} · ${t}: ${fmt(v)} ${count?(v===1?'actividad':'actividades'):'min'}</title></rect>`;base+=v;}}
     if(base)out+=`<text class="data-label" x="${x}" y="${y(base)-7}" text-anchor="middle">${fmt(base)}</text>`;
-    if(bs.length<=9||i%2===0)out+=`<text x="${x}" y="${H-22}" text-anchor="middle">${esc(b.label)}</text>`;
+    if(bs.length<=8||i%2===0)out+=`<text x="${x}" y="${H-22}" text-anchor="middle">${esc(b.label)}</text>`;
     if(state.mode==='week')out+=`<text x="${x}" y="${H-6}" text-anchor="middle">${b.start.getDate()}/${b.start.getMonth()+1}</text>`;
   });
   $('activityChart').innerHTML=out+'</svg>';
 }
 function drawMuscles(agg,known){const metric=state.metric, combined=metric==='combined';
-  $('metricHint').textContent=combined?'Para el color y las barras, cada serie directa suma 1 punto y cada secundaria 0,5.':'Series por grupo muscular';
+  $('metricHint').textContent=combined?'Directa = 1 punto · Secundaria = 0,5':'Series por grupo muscular';
   const sorted=agg.muscles.map(m=>({...m,combined:m.direct+m.secondary/2})).sort((a,b)=>b[metric]-a[metric]||b.direct-a.direct);const max=Math.max(0,...sorted.map(m=>m[metric]));const showing=state.allMuscles?sorted:sorted.slice(0,6);$('muscleMax').textContent=fmt(max);$('muscleBars').innerHTML=showing.map(m=>`<button class="muscle-row ${state.selectedMuscle===m.name?'is-selected':''}" data-muscle="${esc(m.name)}"><div class="muscle-row-head"><span class="muscle-name">${esc(m.name)}</span><span class="muscle-num">${known?fmt(m[metric]):'—'} ${combined?'pts':'series'}</span></div><div class="track"><div class="fill" style="width:${max?100*m[metric]/max:0}%"></div></div></button>`).join('');$('allMuscles').textContent=state.allMuscles?'Ver menos':'Ver todos los grupos';drawBody($('bodyOverlay'),sorted,metric,max,state.selectedMuscle,selectMuscle);const selected=sorted.find(m=>m.name===state.selectedMuscle);
-  $('selectedMuscle').textContent=selected&&known?`${selected.name} · ${selected.direct} directas · ${selected.secondary} secundarias`:'Selecciona una zona';
+  $('selectedMuscle').textContent=selected&&known?`${selected.name} · ${selected.direct} directas · ${selected.secondary} secundarias`:'Toca una zona';
   document.querySelectorAll('[data-muscle]').forEach(btn=>btn.addEventListener('click',()=>selectMuscle(btn.dataset.muscle)));}
-function selectMuscle(name){state.selectedMuscle=state.selectedMuscle===name?'':name;const data=activeData(),p=period(state.mode,state.anchor,[...data.strength,...data.sessions].map(r=>r.date));drawMuscles(aggregate(data,p),state.demo||!!state.data);}
-function drawEvolution(p,data,agg,known){const end=p.end;const trendP=state.mode==='week'?{start:add(monday(p.start),-35),end}:p;const trendAgg=aggregate(data,trendP);const bs=state.mode==='week'?Array.from({length:6},(_,i)=>{const start=add(trendP.start,i*7),finish=add(start,6);return{start,end:finish,label:new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short'}).format(start),sets:sum(trendAgg.strength.filter(r=>within(r,{start,end:finish})),r=>r.sets)};}):buckets(p,agg,'quarter');$('evoSubtitle').textContent=state.mode==='week'?'Series de fuerza · últimas 6 semanas':'Series de fuerza · período seleccionado';$('change').textContent='';if(known&&state.mode!=='all'){const prevP=period(state.mode,move(state.mode,state.anchor,-1));const inProgress=p.end>today(); if(inProgress){const elapsed=Math.round((today()-p.start)/86400000);const cutoff=add(prevP.start,elapsed);if(cutoff<prevP.end)prevP.end=cutoff;} const prev=aggregate(data,prevP).sets;if(prev>0){const difference=agg.sets-prev;$('change').textContent=`${difference>0?'+':''}${fmt(difference)} series vs. ${inProgress?'mismos días anteriores':'período anterior'}`;}}const max=Math.max(0,...bs.map(b=>b.sets));if(!known||!max){$('evolutionChart').innerHTML=chartEmpty('Sin evolución disponible','Registra series de fuerza para empezar a ver tendencias.');return;}const W=650,H=205,L=40,R=22,T=18,B=35,ww=W-L-R,hh=H-T-B,top=Math.ceil(max/20)*20||20;const x=i=>bs.length===1?L+ww/2:L+i*ww/(bs.length-1),y=v=>T+hh-v/top*hh;let out=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de series de fuerza"><defs><linearGradient id="area" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#a5ec2f" stop-opacity=".40"/><stop offset="100%" stop-color="#a5ec2f" stop-opacity=".02"/></linearGradient></defs>`;for(let i=0;i<=4;i++){const v=top*i/4,yy=y(v);out+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#e4e9ef"/><text x="${L-7}" y="${yy+4}" text-anchor="end">${fmt(v)}</text>`;}const pts=bs.map((b,i)=>`${x(i)},${y(b.sets)}`).join(' ');out+=`<polygon points="${x(0)},${y(0)} ${pts} ${x(bs.length-1)},${y(0)}" fill="url(#area)"/><polyline points="${pts}" fill="none" stroke="#83cd09" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;bs.forEach((b,i)=>{out+=`<circle cx="${x(i)}" cy="${y(b.sets)}" r="4.8" fill="white" stroke="#83cd09" stroke-width="2.5"><title>${esc(displayDate(b.start))} · ${fmt(b.sets)} series</title></circle>`;if(bs.length<=8||i%2===0)out+=`<text class="data-label" x="${x(i)+(i===0?8:i===bs.length-1?-5:0)}" y="${y(b.sets)-10}" text-anchor="${i===0?'start':i===bs.length-1?'end':'middle'}">${fmt(b.sets)}</text><text x="${x(i)}" y="${H-9}" text-anchor="middle">${esc(b.label)}</text>`;});$('evolutionChart').innerHTML=out+'</svg>';}
-function drawPhysical(data,agg,known){const pr=data.profile;const weight=num(pr['peso inicial aproximado (kg)']);const height=num(pr['altura (cm)']);$('physicalContent').innerHTML=`<div class="physical-main"><div class="physical-icon">${icon('weight')}</div><div><div class="physical-stat-label">Peso inicial</div><div class="physical-value">${weight===null?'—':fmt(weight)+' kg'}</div><div class="physical-caption">${esc(pr['fecha del perfil']||'Sin registro')}</div></div></div><div class="physical-list"><div><span>Altura</span><strong>${height===null?'—':fmt(height)+' cm'}</strong></div><div><span>RPE medio</span><strong>${agg.rpe===null?'—':fmt(agg.rpe)+' / 10'}</strong></div><div><span>Duración registrada</span><strong>${known&&agg.durationCount?fmt(agg.minutes)+' min':'—'}</strong></div></div>`;}
-function drawTable(agg,known){const list=[...(state.tab==='strength'?agg.strength:agg.sessions)].reverse().sort((a,b)=>b.date-a.date);const rows=list.slice(0,state.rows);const head=state.tab==='strength'?['Fecha','Ejercicio','Series','Reps/serie','Carga']:['Fecha','Tipo','Duración','Distancia','RPE'];let html='<table><thead><tr>'+head.map(s=>`<th scope="col">${s}</th>`).join('')+'</tr></thead><tbody>';if(!rows.length)html+=`<tr><td colspan="5">${empty(known?'No hay registros en este período':'No se han cargado datos',known?'Los registros nuevos aparecerán al actualizar.':'Conecta Supabase o activa el ejemplo.')}</td></tr>`;else for(const r of rows){const vals=state.tab==='strength'?[displayDate(r.date),r.exercise,fmt(r.sets),r.reps!=null?fmt(r.reps):r.seconds!=null?fmt(r.seconds)+' s':'—',r.load==null?(r.basis||'—'):fmt(r.load)+' kg'+(r.basis?' · '+r.basis:'')]:[displayDate(r.date),r.type,r.minutes==null?'—':fmt(r.minutes)+' min',r.distance==null?'—':fmt(r.distance)+' km',fmt(r.rpe)];html+='<tr>'+vals.map(v=>`<td>${esc(v)}</td>`).join('')+'</tr>';}$('table').innerHTML=html+'</tbody></table>';$('tableCount').textContent=`${rows.length} de ${list.length} registros`;$('moreRows').hidden=rows.length>=list.length;}
-function drawRecommendation(data){
-  if(!$('recommendation'))return;
-  const title=$('recTitle'),detail=$('recDetail'),more=$('recMore'),stat=$('recStat'),label=$('recLabel');
-  more.hidden=true;stat.hidden=true;label.textContent='Recomendación · semana actual'+(state.demo?' · ejemplo':'');
-  if(!state.demo&&(state.loading||state.phase!=='ready')){
-    title.textContent='Hola, Fernando';
-    detail.textContent=state.phase==='error'?'No se han podido actualizar tus entrenamientos. Pulsa Actualizar para calcular la recomendación.':'Cargando tus entrenamientos…';
-    return;
-  }
-  const rec=weeklyRecommendation(data);
-  if(!rec.hasStrength){
-    title.textContent='Hola, Fernando. ¿Empezamos la semana?';
-    detail.textContent='Todavía no hay series de fuerza registradas esta semana. Si estás recuperado, puedes empezar por piernas.';
-    return;
-  }
-  if(!rec.mapped){
-    title.textContent='Hola, Fernando';
-    detail.textContent='Registra el músculo principal de tus ejercicios para poder recomendarte un grupo muscular.';
-    return;
-  }
-  if(!rec.priority){
-    title.textContent='Hola, Fernando. ¡Semana equilibrada!';
-    detail.textContent='Todos los grupos musculares tienen series directas registradas. Decide tu próximo entreno según tu recuperación.';
-    return;
-  }
-  const p=rec.priority;
-  title.textContent='Hola, Fernando. Te recomiendo un entreno de '+p.name+'.';
-  detail.textContent='Sin trabajo directo esta semana: '+p.missing.map(m=>m.toLocaleLowerCase('es')).join(', ')+'.';
-  if(rec.remaining.length){more.textContent='También pendientes: '+rec.remaining.map(g=>g.name).join(', ')+'.';more.hidden=false;}
-  $('recCount').textContent=fmt(p.direct);
-  stat.hidden=false;
+
+function selectMuscle(name){
+  state.selectedMuscle=state.selectedMuscle===name?'':name;
+  renderAll();
 }
-function render(){const data=activeData(),known=state.demo||!!state.data;const p=period(state.mode,state.anchor,[...data.strength,...data.sessions].map(r=>r.date)),agg=aggregate(data,p);$('periodDate').textContent=`${displayDate(p.start)} — ${displayDate(p.end)}`;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===state.mode)));$('prev').disabled=$('next').disabled=state.mode==='all';$('next').disabled=state.mode==='all'||p.end>=today();showConnection();drawRecommendation(data);$('metrics').innerHTML=metric('sessions',known?fmt(agg.sessionCount):'—','Sesiones','Sesiones registradas')+metric('sets',known?fmt(agg.sets):'—','Series','Series de fuerza','purple')+metric('cardio',known?(agg.cardioMissing&&!agg.cardio?'—':fmt(agg.cardio)):'—','Minutos cardio',agg.cardioMissing?'Hay duraciones sin registrar':'Carrera y otro cardio','blue')+metric('days',known?fmt(agg.active):'—','Días activos','Con actividad registrada');drawActivity(p,agg,known);drawMuscles(agg,known);drawEvolution(p,data,agg,known);drawPhysical(data,agg,known);drawTable(agg,known);}
-async function refresh(){if(state.loading)return;state.demo=false;state.loading=true;state.phase='loading';render();try{const [force,sessions,profile]=await readFer();state.data={strength:parseStrength(force),sessions:parseSessions(sessions),profile:parseProfile(profile)};state.phase='ready';state.updatedAt=new Date();}catch(e){state.phase='error';state.error=e instanceof Error?e.message:'No se pudo leer Supabase.';}finally{state.loading=false;render();}}
-document.querySelectorAll('[data-mode]').forEach(btn=>btn.addEventListener('click',()=>{state.mode=btn.dataset.mode;state.rows=8;render();}));$('prev').onclick=()=>{state.anchor=move(state.mode,state.anchor,-1);render();};$('next').onclick=()=>{state.anchor=move(state.mode,state.anchor,1);render();};$('now').onclick=()=>{state.anchor=today();render();};$('refresh').onclick=refresh;$('demoButton').onclick=()=>{state.demo=!state.demo;state.anchor=state.demo?add(monday(today()),-1):today();state.rows=8;render();if(!state.demo&&!state.data)refresh();};const metrics=['combined','direct','secondary'];
-for(const id of metrics) $(id).onclick=()=>{state.metric=id;setPressed(metrics,id);render();};
-$('allMuscles').onclick=()=>{state.allMuscles=!state.allMuscles;render();};$('strengthTab').onclick=()=>{state.tab='strength';state.rows=8;setPressed(['strengthTab','sessionsTab'],'strengthTab');render();};$('sessionsTab').onclick=()=>{state.tab='sessions';state.rows=8;setPressed(['strengthTab','sessionsTab'],'sessionsTab');render();};$('moreRows').onclick=()=>{state.rows+=12;render();};setupActivityControl();render();refresh();
+function recommendation(data,known){
+  const rec=weeklyRecommendation(data);
+  const title=$('recTitle'),detail=$('recDetail');
+  $('recMore').hidden=!known||!rec.mapped;
+  $('recLabel').textContent=state.demo?'Ejemplo · Esta semana':'Esta semana';
+  if(!known){
+    title.textContent=state.loading?'Cargando…':'Sin conexión';
+    detail.textContent=state.loading?'Consultando tus sesiones.':'Pulsa Actualizar para volver a intentarlo.';
+    return;
+  }
+  if(!rec.hasStrength){
+    title.textContent='Empieza la semana';
+    detail.textContent='Sin series registradas. Si te has recuperado, puedes empezar por piernas.';
+  }else if(!rec.mapped){
+    title.textContent='Tu entreno';
+    detail.textContent='Indica el músculo principal de cada ejercicio para ver qué grupos faltan.';
+  }else if(!rec.priority){
+    title.textContent='Semana completa';
+    detail.textContent='Has trabajado todos los grupos de forma directa.';
+  }else{
+    title.textContent=(['piernas','hombros','brazos'].includes(rec.priority.name)?'Tocan ':'Toca ')+rec.priority.name;
+    const pending=rec.priority.missing.map(m=>m.toLocaleLowerCase('es'));
+    detail.textContent='Sin series directas de '+new Intl.ListFormat('es').format(pending)+'.';
+  }
+  $('recMore').firstChild.textContent=rec.priority?'Ver grupos pendientes':'Ver grupos trabajados';
+  $('groupList').innerHTML=rec.groups.map(g=>'<div class="line"><strong>'+esc(g.name)+' · '+g.direct+' series</strong><span>'+esc(g.missing.join(', ')||'Completo')+'</span></div>').join('');
+}
+function drawTable(agg,known){
+  const strength=state.tab==='strength',filter=normalize($('filter').value);
+  $('filter').placeholder=strength?'Buscar ejercicio…':'Buscar sesión…';
+  const list=[...(strength?agg.strength:agg.sessions)].reverse().filter(r=>normalize([r.exercise,r.type,r.main,r.notes,r.basis,displayDate(r.date)].join(' ')).includes(filter)).sort((a,b)=>b.date-a.date);
+  const rows=list.slice(0,state.rows);
+  const head=strength?['Fecha','Ejercicio','Grupo','Series × reps','Carga','RIR']:['Fecha','Actividad','Tiempo','Distancia','RPE'];
+  let html='<table><thead><tr>'+head.map(s=>'<th scope="col">'+s+'</th>').join('')+'</tr></thead><tbody>';
+  for(const r of rows){
+    const vals=strength?[displayDate(r.date),r.exercise,r.main||'—',r.sets+' × '+(r.reps!=null?fmt(r.reps):r.seconds!=null?fmt(r.seconds)+' s':'—'),r.load==null?(r.basis||'—'):fmt(r.load,2)+' kg'+(r.basis?' · '+r.basis:''),fmt(r.rir)]
+      :[displayDate(r.date),r.type,r.minutes==null?'—':duration(r.minutes),r.distance==null?'—':fmt(r.distance,2)+' km',fmt(r.rpe)];
+    html+='<tr>'+vals.map((v,i)=>'<td data-label="'+head[i]+'">'+esc(v)+(i===1&&r.notes?'<small>'+esc(r.notes)+'</small>':'')+'</td>').join('')+'</tr>';
+  }
+  $('table').innerHTML=rows.length?html+'</tbody></table>':empty(!known?'Sin datos':filter?'Sin coincidencias':'No hay registros en este período');
+  $('tableCount').textContent=rows.length+' de '+list.length+' registros';
+  $('moreRows').hidden=rows.length>=list.length;
+}
+export function render(p){
+  const data=activeData(),known=state.demo||!!state.data;
+  const agg=aggregate(data,p);
+  $('register').disabled=state.demo||state.loading||!state.data||!!state.error;
+  $('demoButton').disabled=state.loading;
+  $('demoButton').textContent=state.demo?'Ver datos reales':'Ver ejemplo';
+  recommendation(data,known);
+  $('metrics').innerHTML=metric('sets','Series de fuerza',known?fmt(agg.sets):'—')
+    +metric('time','Tiempo activo',known&&agg.durationCount?duration(agg.minutes):'—')
+    +metric('pulse','Cardio',known&&(!agg.cardioMissing||agg.cardio)?fmt(agg.cardio)+' min':'—')
+    +metric('days','Días activos',known?fmt(agg.active):'—');
+  drawActivity(p,agg,known);drawMuscles(agg,known);
+  const k=$('trend').value;
+  trend(p,b=>aggregate(data,b)[k],{sets:'series',minutes:'minutos',cardio:'minutos de cardio',active:'días activos'}[k]);
+  const start=num(data.profile['peso inicial aproximado (kg)']),height=num(data.profile['altura (cm)']);
+  $('profileInfo').textContent=[start?'Peso inicial '+fmt(start)+' kg':'',height?fmt(height)+' cm':'',agg.rpe!=null?'RPE medio '+fmt(agg.rpe)+'/10':''].filter(Boolean).join(' · ');
+  drawTable(agg,known);
+}
+export async function refresh(){
+  state.loading=true;state.demo=false;state.error='';feedback('');
+  $('cloudState').textContent='Consultando Supabase…';
+  renderAll();
+  try{
+    const [force,sessions,profile]=await readFer();
+    state.data={strength:parseStrength(force),sessions:parseSessions(sessions),profile:parseProfile(profile)};
+    $('cloudState').textContent='Actualizado · '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+  }catch{
+    state.error=(state.data?'Se muestran datos anteriores. ':'')+'No se pudo actualizar. Comprueba tu conexión.';
+    $('cloudState').textContent='Sin actualizar';feedback(state.error,true);
+  }finally{state.loading=false;}
+}
+
+function setupEntry(){
+  const form=$('ferForm'),dialog=$('entry'),f=form.elements,rows=$('setRows');
+  const strength=()=>!$('setFields').disabled;
+  for(const field of [f.muscle,f.second,f.third]){
+    field.replaceChildren(new Option(field===f.muscle?'Seleccionar':'Ninguno',''),...MUSCLES.map(m=>new Option(m,m)));
+  }
+  function updateRows(){
+    const body=f.unit.value==='Peso corporal';
+    for(const row of rows.children){
+      const inputs=row.querySelectorAll('input');
+      row.querySelector('button').hidden=rows.children.length===1;
+      inputs[2].disabled=body;
+      inputs[2].step=f.unit.value==='Placas'?'1':'.01';
+      row.querySelector('.amount').textContent=f.measure.value==='Segundos'?'Seg.':'Reps';
+      row.querySelector('.load').textContent=f.unit.value==='Placas'?'Placas':'Kg';
+    }
+  }
+  function addRow(){
+    const row=document.createElement('div');
+    row.className='set-row';
+    row.innerHTML='<label>Series<input type="number" inputmode="numeric" min="1" max="999" required value="1"></label><label><span class="amount">Reps</span><input type="number" min="1" max="9999" inputmode="numeric" required></label><label><span class="load">Kg</span><input type="number" inputmode="decimal" min="0" max="5000" required></label><button aria-label="Quitar serie" type="button">'+icon('close')+'</button>';
+    const previous=rows.lastElementChild?.querySelectorAll('input');
+    if(previous)row.querySelectorAll('input').forEach((input,i)=>input.value=previous[i].value);
+    row.querySelector('button').onclick=()=>{row.remove();updateRows();};
+    rows.append(row);updateRows();
+  }
+  function switchMode(sets){
+    $('sessionFields').hidden=$('sessionFields').disabled=sets;
+    $('setFields').hidden=$('setFields').disabled=!sets;
+    setPressed(['sessionMode','setMode'],sets?'setMode':'sessionMode');
+    form.querySelector('.save').textContent=sets?'Guardar series':'Guardar sesión';
+    $('entryError').textContent='';
+  }
+  switchMode(false);
+  f.unit.onchange=f.measure.onchange=updateRows;
+  $('sessionMode').onclick=()=>switchMode(false);
+  $('setMode').onclick=()=>switchMode(true);
+  $('addSet').onclick=addRow;
+  f.exercise.onchange=()=>{
+    const r=[...state.data.strength].reverse().find(x=>normalize(x.exercise)===normalize(f.exercise.value));
+    f.muscle.value=r?.main||'';f.second.value=r?.secondary[0]||'';f.third.value=r?.secondary[1]||'';
+    f.unit.value=/placa/i.test(r?.basis)?'Placas':/lastre/i.test(r?.basis)?'Lastre (kg)':/peso corporal/i.test(r?.basis)?'Peso corporal':'Kg totales';
+    f.measure.value=r?.seconds?'Segundos':'Repeticiones';updateRows();
+  };
+  $('register').onclick=()=>{
+    if(state.demo||!state.data)return;
+    $('exercises').replaceChildren(...Array.from(new Set(state.data.strength.map(r=>r.exercise)),v=>new Option(v,v)));
+    $('activities').replaceChildren(...Array.from(new Set(['Fuerza','Cardio','Carrera','Movilidad','Baile','Paseo',...state.data.sessions.map(r=>r.type)]),v=>new Option(v,v)));
+    f.day.max=key(today());if(!f.day.value)f.day.value=f.day.max;
+    if(!rows.children.length)addRow();
+    dialog.showModal();
+  };
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    if(dialog.inert||state.demo||!state.data)return;
+    const sets=strength(),common={date:f.day.value,notes:f.notes.value.trim()||null};
+    let entries;
+    try{
+      if(!(sets?f.exercise:f.activity).value.trim())throw Error('Indica el nombre.');
+      if(sets){
+        const groups=[f.muscle.value,f.second.value,f.third.value].filter(Boolean);
+        if(new Set(groups).size!==groups.length)throw Error('Revisa los músculos repetidos.');
+        entries=Array.from(rows.children,row=>{
+          const [qty,amount,load]=Array.from(row.querySelectorAll('input'),input=>input.value);
+          return {...common,exercise:f.exercise.value.trim(),main_muscle:f.muscle.value,
+            secondary_1:f.second.value||null,secondary_2:f.third.value||null,
+            ...ferSet({qty,amount,load,unit:f.unit.value,measure:f.measure.value})};
+        });
+      }else entries=[{...common,type:f.activity.value.trim(),minutes:+f.duration.value,
+        distance_km:f.km.value?+f.km.value:null,rpe:f.rpe.value?+f.rpe.value:null}];
+    }catch(error){$('entryError').textContent=error.message;return;}
+    dialog.inert=true;dialog.oncancel=e=>e.preventDefault();
+    $('entryError').textContent='Guardando…';
+    try{
+      await logFer(sets,entries);
+      dialog.close();form.reset();rows.replaceChildren();switchMode(sets);
+      state.anchor=date(common.date);$('filter').value='';
+      state.tab=sets?'strength':'sessions';
+      setPressed(['strengthTab','sessionsTab'],state.tab+'Tab');
+      await refresh();renderAll();
+      if(!state.error)feedback((sets?'Series guardadas':'Sesión guardada')+' · '+displayDate(state.anchor));
+    }catch{
+      $('entryError').textContent='No se pudo confirmar el registro. Comprueba el historial antes de repetir.';
+    }finally{dialog.inert=false;dialog.oncancel=null;}
+  };
+}
