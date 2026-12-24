@@ -1,5 +1,5 @@
 import {MUSCLES,TYPES,num,key,today,date,add,monday,normalize,parseStrength,parseSessions,parseProfile,category,within,sum,aggregate,buckets,displayDate,demoData,weeklyRecommendation} from './model.mjs?v=7';
-import {readFer,logFer} from './supabase.mjs?v=7';
+import {readFer,logFer} from './supabase.mjs?v=9';
 import {drawBody} from './body.mjs?v=7';
 import {ferSet} from './tracking.mjs?v=7';
 import {$,esc,fmt,duration,metric,icon,state,feedback,empty,trend} from './ui.mjs?v=7';

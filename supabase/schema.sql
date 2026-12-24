@@ -134,4 +134,17 @@ grant update(weight_kg,sleep_minutes,energy,revision) on public.stayfit_daily to
 create policy household_access on public.stayfit_daily for all to authenticated
 using (exists(select 1 from public.stayfit_members where auth_user_id=(select auth.uid())))
 with check (exists(select 1 from public.stayfit_members where auth_user_id=(select auth.uid())));
+create table public.stayfit_portraits (
+  profile text primary key references public.stayfit_members(profile),
+  webp_base64 text not null check (
+    length(webp_base64) between 32 and 400000 and
+    substring(decode(webp_base64,'base64') from 1 for 4) = 'RIFF'::bytea and
+    substring(decode(webp_base64,'base64') from 9 for 4) = 'WEBP'::bytea
+  )
+);
+alter table public.stayfit_portraits enable row level security;
+revoke all on public.stayfit_portraits from public, anon, authenticated;
+grant select on public.stayfit_portraits to authenticated;
+create policy household_read on public.stayfit_portraits for select to authenticated
+using (exists(select 1 from public.stayfit_members where auth_user_id=(select auth.uid())));
 commit;

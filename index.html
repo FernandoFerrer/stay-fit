@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090a0c">
   <title>StayFit · Tu entrenamiento</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body id="resumen">
   <header class="topbar">
@@ -46,6 +46,9 @@
     <div id="notice" role="status"></div>
     <section class="banner" aria-live="polite">
       <img class="athlete" alt="">
+      <button id="enlarge" type="button" aria-label="Ampliar retrato" hidden>
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+      </button>
       <div class="message">
         <p class="eyebrow" data-icon="bolt"><span id="recLabel">Esta semana</span></p>
         <h2 id="recTitle"></h2>
@@ -77,6 +80,10 @@
     <footer><span id="cloudState" role="status">Conectando…</span><button class="link" id="demoButton">Ver ejemplo</button></footer>
   </main>
 
+  <dialog id="portrait" aria-label="Retrato del perfil">
+    <img alt="">
+    <button class="close" type="button" data-icon="close" aria-label="Cerrar retrato"></button>
+  </dialog>
   <dialog id="daily" aria-labelledby="dailyTitle">
     <form id="dailyForm">
       <div class="panel-head"><h2 id="dailyTitle">Estado físico</h2><button type="button" class="close" data-icon="close" aria-label="Cerrar"></button></div>
@@ -133,6 +140,6 @@
       <button class="save">Guardar sesión</button>
     </form>
   </dialog>
-  <script type="module" src="dashboard.mjs?v=8"></script>
+  <script type="module" src="dashboard.mjs?v=9"></script>
 </body>
 </html>

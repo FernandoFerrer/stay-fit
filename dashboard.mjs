@@ -1,4 +1,4 @@
-import {ensureAccess,readDaily,writeDaily} from './supabase.mjs?v=7';
+import {ensureAccess,readDaily,writeDaily,readPortrait} from './supabase.mjs?v=9';
 import {today,date,key,displayDate} from './model.mjs?v=7';
 import {dailyValues,physicalStats} from './tracking.mjs?v=7';
 import {$,fmt,duration,decorate,metric,shortDate,state,bindDates,getPeriod} from './ui.mjs?v=7';
@@ -10,8 +10,24 @@ document.querySelector('.athlete').src=cf?'assets/crossfit.webp':'assets/strengt
 $(profile+'Link').setAttribute('aria-current','page');
 $('greeting').textContent='Hola, '+name;
 await ensureAccess();
+
+// Keep the public cover until the authenticated portrait has decoded.
+async function showPortrait(){
+  const url=await readPortrait(profile);
+  if(!url)return;
+  const full=$('portrait').querySelector('img');
+  full.src=url;
+  await full.decode();
+  full.alt='Retrato deportivo de '+name;
+  const banner=document.querySelector('.athlete');
+  banner.src=url;
+  banner.classList.add('personal');
+  $('enlarge').onclick=()=>$('portrait').showModal();
+  $('enlarge').hidden=false;
+}
+showPortrait().catch(()=>{ /* The dashboard works without a portrait. */ });
 document.title=name+' · StayFit';
-const page=await import(cf?'./crossfit.mjs?v=7':'./app.mjs?v=8');
+const page=await import(cf?'./crossfit.mjs?v=9':'./app.mjs?v=9');
 let readings=[],ready=false;
 const daily=$('daily'),form=$('dailyForm'),fields=form.elements;
 const dailyDay=fields.day;

@@ -148,6 +148,12 @@ export async function saveMaribel(version,moves,rows){
   return normalizeMaribel(await result(client.rpc('stayfit_maribel_save',{expected_version:version,next_moves:moves,next_rows:rows})));
 }
 
+export async function readPortrait(profile){
+  const client=await getClient();
+  const row=await result(client.from('stayfit_portraits').select('webp_base64').eq('profile',profile).maybeSingle());
+  return row?.webp_base64?'data:image/webp;base64,'+row.webp_base64:null;
+}
+
 export async function readDaily(profile){
   const client=await getClient();
   const rows=[];

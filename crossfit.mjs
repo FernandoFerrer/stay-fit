@@ -1,4 +1,4 @@
-import {readMaribel,saveMaribel} from './supabase.mjs?v=7';
+import {readMaribel,saveMaribel} from './supabase.mjs?v=9';
 import {date as parseDate} from './model.mjs?v=7';
 import {$ as el,metric,feedback,trend,state as dashboard} from './ui.mjs?v=7';
 import {totals,limitDates} from './tracking.mjs?v=7';
