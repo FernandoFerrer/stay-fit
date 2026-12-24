@@ -1,26 +1,26 @@
 # Stay Fit
 
-Dashboard responsive de entrenamiento en español, publicado en GitHub Pages. Lee la hoja de Google Sheets vinculada en modo lectura con la API de visualización de Google. No usa OAuth, contraseñas, servidores intermediarios ni API keys. Los datos no se almacenan en GitHub; se consultan directamente a Google al abrir o actualizar la web.
+Dashboard de entrenamiento de Fernando y Maribel en español. GitHub Pages publica la rama `main`.
 
-## Conexión
+## Datos y acceso
 
-En la hoja Stay Fit, selecciona **Compartir → Acceso general → Cualquier persona con el enlace → Lector**. La aplicación carga sus datos automáticamente. Esta configuración permite que cualquiera con el enlace consulte la hoja completa, incluidos sus datos personales; no añadas información que necesites mantener privada. Para revocar ese acceso, cambia el acceso general a **Restringido**. El modo de ejemplo utiliza únicamente datos ficticios.
+Supabase es la fuente de datos desde el 24 de diciembre de 2026.
+Proyecto `StayFit`, referencia `btsxkaltwpbntmeimbqd`. La conexión en `supabase.mjs` usa únicamente la clave publicable. Las cuentas aprobadas de Fer y Maribel pueden consultar ambos perfiles y guardar datos. RLS bloquea a usuarios anónimos o no asignados al proyecto.
 
-## Datos
+Cada usuario debe activar su cuenta una sola vez con su código privado y elegir una contraseña. Después entra con su correo y contraseña. La función `stayfit-activate` crea la cuenta mediante Supabase Auth y consume el código; los códigos y las claves de administrador nunca se publican en el repositorio. La sesión se conserva en el navegador; Cerrar sesión permite cambiar de cuenta. El servicio SMTP de Supabase no está configurado; los cambios o recuperaciones de contraseña que requieran correo deben gestionarse de forma privada con el administrador del proyecto.
 
-- `Fuerza`: columnas B:M, encabezados en fila 6, hasta fila 2006.
-- `Sesiones`: columnas B:G, encabezados en fila 6, hasta fila 1006.
-- `Perfil`: altura, peso inicial y fecha del perfil en filas 7–9.
+## Tablas
 
-Si cambia la estructura de la hoja, actualiza `connector.mjs`. Las series directas y secundarias se mantienen separadas. Un color más intenso representa más series dentro del período, no una valoración de salud. La aplicación no escribe ni modifica registros.
+- `fer_strength`: fecha ISO, ejercicio, series, repeticiones, segundos, carga en kg, base de carga, RIR, músculos, observaciones. Las cargas en placas se conservan en `load_basis` y no se convierten a kg sin datos.
+- `fer_sessions`: fecha, tipo, minutos, distancia km, RPE y observaciones.
+- `fer_profile`: campo y valor JSON.
+- `fer_nutrition`: fecha, comida, alimento, cantidad, unidad y observaciones.
+- `maribel_movements`: nombre y orden.
+- `maribel_blocks`: ID estable, fecha, movimiento, series, reps y peso kg.
+- `sheet_archive`: copia original de las siete pestañas con valores y fórmulas, solo para administración.
 
-
-## Perfil de Maribel
-
-La ruta `?perfil=maribel` consulta las pestañas `Maribel · Movimientos` y `Maribel · Bloques` del mismo libro. Mantiene los entrenamientos de Fer separados.
-
-La escritura directa usa Google Identity Services y la API de Google Sheets con la cuenta del usuario. Para activarla, se necesita un proyecto de Google Cloud con Sheets API habilitada, una pantalla de consentimiento y un cliente OAuth de tipo aplicación web con origen JavaScript autorizado `https://fernandoferrer.github.io`. El identificador público del cliente se configura en `const clientId` en `index.html`. Si la aplicación está en modo pruebas, autoriza las cuentas de los usuarios de prueba. No incluyas secretos ni tokens en el repositorio. La cuenta de Google elegida debe tener permiso de edición en la hoja. Sin cliente configurado, la aplicación conserva la lectura pública y el modo de copia manual, sin afirmar que se ha guardado un entrenamiento.
+El dashboard de Fer consulta Supabase y conserva el cálculo de las métricas y recomendaciones. Los registros dictados a ChatGPT deben escribirse en las tablas de Supabase, no en Google Sheets. Maribel escribe directamente desde Stay Fit; las operaciones sobre bloques y movimientos usan una transacción con control de concurrencia. No se guarda ningún dato personal en GitHub. Google Sheets se conserva como copia histórica, sin sincronización posterior.
 
 ## Desarrollo
 
-Sirve los archivos estáticos de la raíz. Ejecuta `node --test tests/*.test.mjs` para validar las métricas y la conversión de datos de Google. La rama `main` es la fuente de publicación de GitHub Pages.
+Sirve los archivos estáticos de la raíz y ejecuta `node --test tests/*.test.mjs`. Los datos ficticios del modo ejemplo no se guardan. `connector.mjs` se conserva como adaptador histórico de lectura para las pruebas de migración, pero no se usa en producción.

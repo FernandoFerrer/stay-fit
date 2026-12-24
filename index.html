@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#121b29"><title>Stay Fit · Tu entrenamiento</title><link rel="stylesheet" href="style.css?v=5"><style>.muscle .panel-head{flex-wrap:wrap;gap:10px}.muscle .small-segment{max-width:100%}.muscle .small-segment button{flex:1}#metricHint{white-space:normal;line-height:1.4}@media(max-width:600px){.muscle .small-segment{width:100%}.muscle .small-segment button{padding:7px 2px;font-size:clamp(10px,3vw,12px)}}</style></head><body><header class="topbar"><div class="top-inner"><a class="brand" href="./" aria-label="Stay Fit, inicio"><span class="brand-mark" aria-hidden="true"><i></i><i></i></span>Stay Fit</a><div class="top-actions"><span class="source" id="source"><i></i>Google Sheets</span><button class="text-action" id="demoButton">Ver ejemplo</button><nav class="profiles"><a href="./">Fer</a><a href="?perfil=maribel&v=hoja">Maribel</a></nav></div></div></header><main><div class="heading"><div><h1>Tu entrenamiento</h1><p class="period-date" id="periodDate"></p></div><div class="controls"><div class="segment" aria-label="Período"><button data-mode="week" aria-pressed="true">Semana</button><button data-mode="month" aria-pressed="false">Mes</button><button data-mode="quarter" aria-pressed="false">3 meses</button><button data-mode="all" aria-pressed="false">Todo</button></div><div class="date-nav"><button id="prev" aria-label="Período anterior"><span>‹</span></button><button id="now" aria-label="Ir al período actual">Hoy</button><button id="next" aria-label="Período siguiente"><span>›</span></button></div><button class="refresh" id="refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 1-2.4-5.7L21 8m0-5v5h-5"/></svg><span>Actualizar</span></button></div></div><div class="connection" id="connection" role="status" aria-live="polite">Conectando con Google Sheets…</div><section class="recommendation" id="recommendation" aria-live="polite" aria-label="Recomendación de entrenamiento semanal"><div class="recommendation-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6m4-9v12m10-12v12m4-9v6M7 12h10M1 12h2m18 0h2"/></svg></div><div class="recommendation-main"><p class="recommendation-label" id="recLabel">Recomendación semanal</p><h2 id="recTitle">Hola, Fernando</h2><p id="recDetail">Cargando tus entrenamientos…</p><p id="recMore" class="rec-more" hidden></p></div><div class="recommendation-stat" id="recStat" hidden><span id="recCount"></span><span>series directas esta semana</span></div></section><section class="metrics" id="metrics" aria-label="Indicadores del período"></section><div class="top-grid"><section class="panel activity"><div class="panel-head"><div><h2>Actividad por día</h2><p>Minutos registrados por tipo de actividad</p></div><span class="total" id="activityTotal"></span></div><div class="chart-wrap" id="activityChart"></div><div class="legend" id="activityLegend"></div></section><section class="panel muscle"><div class="panel-head"><div><h2>Distribución muscular</h2><p id="metricHint">Series por grupo muscular</p></div><div class="small-segment" aria-label="Tipo de series"><button id="combined" aria-pressed="true">Combinadas</button><button id="direct" aria-pressed="false">Directas</button><button id="secondary" aria-pressed="false">Secundarias</button></div></div><div class="muscle-content"><div class="body-card"><div class="body-visual" id="bodyVisual"><img src="body-map.png" alt="Mapa anatómico frontal y posterior de los músculos"/><svg id="bodyOverlay" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg></div><div class="body-label"><span>Anterior</span><span>Posterior</span></div><div class="body-scale"><span>0</span><div></div><span id="muscleMax">0</span></div><div id="selectedMuscle" class="muscle-selection" aria-live="polite">Selecciona una zona</div></div><div class="muscle-bars" id="muscleBars"></div></div><button id="allMuscles" class="subtle">Ver todos los grupos</button></section></div><div class="bottom-grid"><section class="panel evolution"><div class="panel-head"><div><h2>Evolución</h2><p id="evoSubtitle">Series de fuerza</p></div><span class="total" id="change"></span></div><div class="chart-wrap" id="evolutionChart"></div></section><section class="panel physical"><div class="panel-head"><div><h2>Estado físico</h2><p>Datos de perfil y esfuerzo percibido</p></div></div><div id="physicalContent" class="physical-content"></div><p class="muted footnote">El peso del perfil es una referencia inicial, no una medición actual.</p></section></div><section class="panel history"><div class="panel-head"><div><h2>Últimas actividades</h2><p>Registros de fuerza y sesiones del período</p></div><div class="small-segment"><button id="strengthTab" aria-pressed="true">Fuerza</button><button id="sessionsTab" aria-pressed="false">Sesiones</button></div></div><div class="table-wrap" id="table"></div><div class="history-footer"><span id="tableCount"></span><button id="moreRows" class="subtle">Ver más</button></div></section><footer><span>Stay Fit · Tu registro personal</span><span>Datos de Google Sheets · Solo lectura</span></footer></main><style>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#121b29"><title>Stay Fit · Tu entrenamiento</title><link rel="stylesheet" href="style.css?v=6"><style>.muscle .panel-head{flex-wrap:wrap;gap:10px}.muscle .small-segment{max-width:100%}.muscle .small-segment button{flex:1}#metricHint{white-space:normal;line-height:1.4}@media(max-width:600px){.muscle .small-segment{width:100%}.muscle .small-segment button{padding:7px 2px;font-size:clamp(10px,3vw,12px)}}</style></head><body><header class="topbar"><div class="top-inner"><a class="brand" href="./" aria-label="Stay Fit, inicio"><span class="brand-mark" aria-hidden="true"><i></i><i></i></span>Stay Fit</a><div class="top-actions"><span class="source" id="source"><i></i>Supabase</span><button class="text-action" id="demoButton">Ver ejemplo</button><nav class="profiles"><a href="./">Fer</a><a href="?perfil=maribel&v=hoja">Maribel</a></nav></div></div></header><main hidden><div class="heading"><div><h1>Tu entrenamiento</h1><p class="period-date" id="periodDate"></p></div><div class="controls"><div class="segment" aria-label="Período"><button data-mode="week" aria-pressed="true">Semana</button><button data-mode="month" aria-pressed="false">Mes</button><button data-mode="quarter" aria-pressed="false">3 meses</button><button data-mode="all" aria-pressed="false">Todo</button></div><div class="date-nav"><button id="prev" aria-label="Período anterior"><span>‹</span></button><button id="now" aria-label="Ir al período actual">Hoy</button><button id="next" aria-label="Período siguiente"><span>›</span></button></div><button class="refresh" id="refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 1-2.4-5.7L21 8m0-5v5h-5"/></svg><span>Actualizar</span></button></div></div><div class="connection" id="connection" role="status" aria-live="polite">Conectando con Supabase…</div><section class="recommendation" id="recommendation" aria-live="polite" aria-label="Recomendación de entrenamiento semanal"><div class="recommendation-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6m4-9v12m10-12v12m4-9v6M7 12h10M1 12h2m18 0h2"/></svg></div><div class="recommendation-main"><p class="recommendation-label" id="recLabel">Recomendación semanal</p><h2 id="recTitle">Hola, Fernando</h2><p id="recDetail">Cargando tus entrenamientos…</p><p id="recMore" class="rec-more" hidden></p></div><div class="recommendation-stat" id="recStat" hidden><span id="recCount"></span><span>series directas esta semana</span></div></section><section class="metrics" id="metrics" aria-label="Indicadores del período"></section><div class="top-grid"><section class="panel activity"><div class="panel-head"><div><h2>Actividad por día</h2><p>Minutos registrados por tipo de actividad</p></div><span class="total" id="activityTotal"></span></div><div class="chart-wrap" id="activityChart"></div><div class="legend" id="activityLegend"></div></section><section class="panel muscle"><div class="panel-head"><div><h2>Distribución muscular</h2><p id="metricHint">Series por grupo muscular</p></div><div class="small-segment" aria-label="Tipo de series"><button id="combined" aria-pressed="true">Combinadas</button><button id="direct" aria-pressed="false">Directas</button><button id="secondary" aria-pressed="false">Secundarias</button></div></div><div class="muscle-content"><div class="body-card"><div class="body-visual" id="bodyVisual"><img src="body-map.png" alt="Mapa anatómico frontal y posterior de los músculos"/><svg id="bodyOverlay" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg></div><div class="body-label"><span>Anterior</span><span>Posterior</span></div><div class="body-scale"><span>0</span><div></div><span id="muscleMax">0</span></div><div id="selectedMuscle" class="muscle-selection" aria-live="polite">Selecciona una zona</div></div><div class="muscle-bars" id="muscleBars"></div></div><button id="allMuscles" class="subtle">Ver todos los grupos</button></section></div><div class="bottom-grid"><section class="panel evolution"><div class="panel-head"><div><h2>Evolución</h2><p id="evoSubtitle">Series de fuerza</p></div><span class="total" id="change"></span></div><div class="chart-wrap" id="evolutionChart"></div></section><section class="panel physical"><div class="panel-head"><div><h2>Estado físico</h2><p>Datos de perfil y esfuerzo percibido</p></div></div><div id="physicalContent" class="physical-content"></div><p class="muted footnote">El peso del perfil es una referencia inicial, no una medición actual.</p></section></div><section class="panel history"><div class="panel-head"><div><h2>Últimas actividades</h2><p>Registros de fuerza y sesiones del período</p></div><div class="small-segment"><button id="strengthTab" aria-pressed="true">Fuerza</button><button id="sessionsTab" aria-pressed="false">Sesiones</button></div></div><div class="table-wrap" id="table"></div><div class="history-footer"><span id="tableCount"></span><button id="moreRows" class="subtle">Ver más</button></div></section><footer><span>Stay Fit · Tu registro personal</span><span>Datos de Supabase</span></footer></main><style>
 .profiles{display:flex;padding:4px;background:var(--bg);border-radius:24px}
 .profiles a{padding:8px 13px;border-radius:20px;text-decoration:none;color:var(--ink);font:bold 14px system-ui}
 .profiles [aria-current]{background:var(--lime)}
@@ -24,10 +24,12 @@
 @media(max-width:700px){.cfgrid{display:block}#cf section{padding:16px}}
 </style>
 <script type="module">
+import {ensureAccess,readMaribel,saveMaribel} from './supabase.mjs?v=1';
+await ensureAccess();
 const el=id=>document.getElementById(id)
 if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  document.querySelector('.profiles a').setAttribute('aria-current','page')
- import('./app.mjs?v=5')
+ import('./app.mjs?v=6')
 }else{
  el('source').remove()
  el('demoButton').remove()
@@ -35,9 +37,6 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  document.title='Maribel · Stay Fit'
  const main=document.querySelector('main')
  main.id='cf'
- const clientId=''
- const gis=document.createElement('script')
- gis.src='https://accounts.google.com/gsi/client';gis.async=true;if(clientId)document.head.append(gis)
  main.innerHTML=`
  <style>
  #cf .award{display:flex;align-items:center;gap:16px;background:linear-gradient(115deg,#182339,#273955);color:white;margin:0;padding:20px}
@@ -53,7 +52,7 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  <div class="profile-heading"><h1>Hola, Maribel</h1><p>Tu progreso y marcas de CrossFit</p></div><section class="award" aria-live="polite">
  <svg viewBox="0 0 72 88" aria-hidden="true"><path fill="#8bbafc" d="M3 1h21l19 33-16 9z"/><path fill="#5987ee" d="M69 1H48L29 34l16 9z"/><circle cx="36" cy="53" r="32" fill="#ffda70"/><circle cx="36" cy="53" r="26" fill="#efa820" stroke="#fff1b1" stroke-width="2"/><path fill="#fff5c3" d="M36 32l6 14 15 1-12 10 4 15-13-8-13 8 4-15-12-10 15-1z"/></svg>
  <div><p id="awardTitle"></p><strong id="awardKg"></strong><p id="awardNote"></p></div></section>
- <div class="line"><span id="cloudState" role="status">Conectando…</span><div class="actions"><button id="googleConnect" hidden>Conectar Google</button><button id="refresh">Actualizar</button></div></div><dialog id="editor"><form id="correct"><h2>Editar bloque</h2>
+ <div class="line"><span id="cloudState" role="status">Conectando…</span><div class="actions"><button id="refresh">Actualizar</button></div></div><dialog id="editor"><form id="correct"><h2>Editar bloque</h2>
  <label>Movimiento<select id="changeMove"></select></label>
  <label>Fecha<input id="changeDay" type="date" min="1900-01-01" required></label>
  <div id="changeFields"></div><button class="save">Guardar cambios</button>
@@ -63,12 +62,12 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  <details><summary style="cursor:pointer;margin:4px 0 14px">Gestionar movimiento</summary><div class="actions"><button id="rename">Cambiar nombre</button><button class="danger" id="removeMove">Eliminar movimiento</button></div></details>
  <form id="add" class="line"><input style="flex:1" required maxlength="65" aria-label="Nuevo movimiento" id="custom" placeholder="Otro movimiento"><button>Añadir</button></form></section>
  <div class="cfgrid"><div>
- <section><h2>Registrar ejercicio</h2><p><span id="guide">Al guardar, usa la cuenta de Google con permiso de edición.</span></p><form id="log">
+ <section><h2>Registrar ejercicio</h2><p><span id="guide">Los bloques se guardan directamente en Stay Fit.</span></p><form id="log">
  <label>Fecha<input id="day" type="date" required min="1900-01-01"></label>
  <div id="blocks"></div>
  <button type="button" id="more">+ Añadir bloque</button>
  <p id="sum" aria-live="polite"></p>
- <button class="save">Guardar ejercicio</button></form><p role="status" id="msg"></p><div id="paste" hidden><textarea readonly id="tsv" style="width:100%" aria-label="Filas preparadas"></textarea><p><a id="openSheet" target="_blank" rel="noopener">Abrir Maribel · Bloques</a></p><p>Pega en la columna A de la primera fila vacía. Comprueba que se han rellenado las columnas A a F. Vuelve y pulsa Actualizar.</p></div></section>
+ <button class="save">Guardar ejercicio</button></form><p role="status" id="msg"></p></section>
  <section><h2>Récords personales</h2><div id="pr"></div></section></div>
  <section class="hero"><h2>1RM de referencia para porcentajes</h2><strong id="rm"></strong><p id="origin"></p>
  <label>Serie de referencia<select id="base"></select></label>
@@ -78,7 +77,7 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  <p>Para 1 repetición se usa el peso levantado. De 2 a 10 se aplica Epley (peso × (1 + repeticiones / 30)). La estimación es orientativa y supone una serie cercana al máximo. Las series más largas solo cuentan para el historial y los récords.</p></section></div>
  <section><h2>Historial del movimiento</h2><div id="history"></div></section>
 `
- const today=()=>new Date().toLocaleDateString('sv-SE')
+ const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})
  const n=x=>x.toLocaleString('es-ES',{maximumFractionDigits:2}), date=d=>d.split('-').reverse().join('/')
  const estimate=r=>r.k*(r.r===1?1:1+r.r/30)
  const detail=r=>(r.s??1)+' × '+r.r+' con '+n(r.k)+' kg'
@@ -89,137 +88,43 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  return sets+(sets===1?' serie':' series')+' · '+reps+' rep. · '+n(volume)+' kg de volumen'
  }
 
- const endpoint='https://sheets.googleapis.com/v4/spreadsheets/1b2cXOO3s_Vt5dn17GCzRcr9AJ-kqN20wINHeKMSQzDo'
  const state=el('cloudState')
- let data={moves:[],rows:[]},busy=false,available=false,token='',until=0
- const connected=()=>Boolean(token&&Date.now()<until)
- const connectButton=el('googleConnect')
- function updateAuth(){
- connectButton.hidden=!clientId
- connectButton.textContent=connected()?'Desconectar Google':'Conectar Google'
- }
- function authorize(){
- if(connected())return Promise.resolve()
- return new Promise((resolve,reject)=>{
- if(!window.google?.accounts?.oauth2)return reject(Error('Google no está disponible. Recarga la página y vuelve a intentarlo.'))
- const fail=()=>reject(Error('Google no ha autorizado el guardado. Usa la cuenta con permiso de edición y permite las ventanas emergentes.'))
- google.accounts.oauth2.initTokenClient({client_id:clientId,scope:'https://www.googleapis.com/auth/spreadsheets',include_granted_scopes:false,error_callback:fail,callback:r=>{
- if(!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/spreadsheets'))return fail()
- token=r.access_token;until=Date.now()+Math.max(1,Number(r.expires_in)-60)*1000;updateAuth();resolve()
- }}).requestAccessToken({prompt:''})
- })
- }
- async function api(path,body){
- const res=await fetch(endpoint+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'})
- if(!res.ok){
- if([401,403].includes(res.status)){token='';updateAuth();throw Error('Comprueba que has elegido la cuenta de Google con permiso de edición.')}
- throw Error('Google Sheets respondió con el código '+res.status)
- }
- return res.json()
- }
- async function read(){
- let moves,rows
- if(connected()){
- const q=new URLSearchParams({valueRenderOption:'UNFORMATTED_VALUE'})
- for(const range of ["'Maribel · Movimientos'!A:A","'Maribel · Bloques'!A:F"])q.append('ranges',range)
- const {valueRanges:v}=await api('/values:batchGet?'+q)
- if(v[0].values[0][0]!=='Movimiento'||v[1].values[0][0]!=='Fecha')throw Error('Comprueba las cabeceras de la hoja.')
- ;[moves,rows]=v.map(x=>x.values.slice(1))
- }else{
- const {querySheet}=await import('./connector.mjs?v=2')
- ;[moves,rows]=await Promise.all([querySheet({gid:913235,range:'A1:A',headers:1,columns:1}),querySheet({gid:314672146,range:'A1:F',headers:1,columns:6})])
- moves=moves.map(r=>r.slice(1));rows=rows.map(r=>r.slice(1))
- }
- const model={moves:moves.map(x=>x[0]).filter(Boolean),rows:rows.map(([d,m,s,r,k,id],i)=>m?{sheetRow:i+2,d:typeof d==='number'?new Date((d-25569)*86400000).toISOString().slice(0,10):d,m,s:+(s||1),r:+r,k:Number(String(k).replace(',','.')),id:id||'row-'+i}:null).filter(Boolean)}
- for(const x of model.rows)if(!model.moves.includes(x.m))model.moves.push(x.m)
- validate(model)
- return {model,rows,moves}
- }
+ let data={moves:[],rows:[],version:''},busy=false,available=false
  function lock(on){
  busy=on
  for(const x of document.querySelectorAll('#cf form,#cf details,#history,#undo,#move'))x.inert=on||!available
  el('refresh').disabled=on
- connectButton.disabled=on
  }
  async function refresh(){
  if(busy||editor.open)return
- updateAuth();lock(true);state.textContent='Leyendo Google Sheets…'
+ lock(true);state.textContent='Leyendo Supabase…'
  try{
- const result=await read()
- data=result.model;available=true
- firstEmpty=result.rows.reduce((last,r,i)=>r.some(v=>v!=null&&v!=='')?i+3:last,2)
- if(prepared.length&&prepared.every(id=>data.rows.some(x=>x.id===id))){
- prepared=[];el('paste').hidden=true;blocks.replaceChildren();addBlock()
- el('guide').textContent='Entrenamiento confirmado en Google Sheets.'
- }
+ const result=await readMaribel()
+ validate(result)
+ data=result;available=true
  options(data.moves.includes(move.value)?move.value:data.moves[0])
  el('undo').hidden=true
- state.textContent='Google Sheets · '+data.rows.length+' bloques'+(connected()?' · Edición autorizada':'')
+ state.textContent='Supabase · '+data.rows.length+' bloques'
  }catch(e){state.textContent='Error de lectura. Pulsa Actualizar.';console.error(e)}
  finally{lock(false)}
  }
- const signature=model=>JSON.stringify([model.moves.slice().sort(),model.rows.map(x=>JSON.stringify([x.id,x.d,x.m,x.s,x.r,x.k])).sort()])
+ const signature=model=>JSON.stringify([model.moves,model.rows.map(x=>JSON.stringify([x.id,x.d,x.m,x.s,x.r,x.k])).sort()])
  async function save(next){
  if(busy||!available)return false
  lock(true);let sent=false
  try{
  validate(next)
- state.textContent='Autorizando edición…'
- await authorize()
- state.textContent='Guardando en Google Sheets…'
- const before=await read()
- if(signature(before.model)!==signature(data))throw Error('La hoja ha cambiado. Pulsa Actualizar y revisa el historial.')
- next.rows=next.rows.map(r=>r.id?r:{...r,id:crypto.randomUUID()})
- const requests=changes(before,next)
- if(requests.length){sent=true;await api(':batchUpdate',{requests})}
- const check=await read()
- if(signature(check.model)!==signature(next))throw Error('No se pudo confirmar el resultado.')
- data=check.model
+ next={...next,rows:next.rows.map(r=>r.id?r:{...r,id:crypto.randomUUID()})}
+ state.textContent='Guardando en Supabase…'
+ sent=true
+ const check=await saveMaribel(data.version,next.moves,next.rows)
+ if(signature(check)!==signature(next))throw Error('No se pudo confirmar el resultado.')
+ data=check
  el('undo').hidden=true
  state.textContent='Guardado · '+data.rows.length+' bloques'
  return true
- }catch(e){state.textContent=sent?'Revisa el historial antes de repetir.':'No se ha guardado.';alert(e.message+(sent?' Pulsa Actualizar antes de repetir.':''));return false}
+ }catch(e){state.textContent=sent?'Revisa el historial antes de repetir.':'No se ha guardado.';el('msg').textContent=e.message+(sent?' Pulsa Actualizar antes de repetir.':'');alert(el('msg').textContent);return false}
  finally{lock(false)}
- }
- function changes(source,next){
- const requests=[]
- const cells=row=>({values:row.map(v=>({userEnteredValue:typeof v==='number'?{numberValue:v}:{stringValue:String(v)}}))})
- function diff(sheetId,oldEntries,newEntries,width){
- const map=new Map(newEntries.map(x=>[x.id,x.values]))
- if(map.size!==newEntries.length||new Set(oldEntries.map(x=>x.id)).size!==oldEntries.length)throw Error('Hay identificadores duplicados.')
- for(const old of oldEntries){
- const row=map.get(old.id)
- map.delete(old.id)
- if(JSON.stringify(old.values)===JSON.stringify(row))continue
- requests.push({updateCells:{range:{sheetId,startRowIndex:old.index,endRowIndex:old.index+1,startColumnIndex:0,endColumnIndex:width},rows:row?[cells(row)]:[],fields:'userEnteredValue'}})
- }
- if(map.size)requests.push({appendCells:{sheetId,rows:Array.from(map.values(),cells),fields:'userEnteredValue'}})
- }
- const values=x=>[x.d,x.m,x.s??1,x.r,x.k,x.id]
- diff(913235,source.moves.flatMap((r,i)=>r[0]?[{id:r[0],index:i+1,values:[r[0]]}]:[]),next.moves.map(x=>({id:x,values:[x]})),1)
- diff(314672146,source.model.rows.map(x=>({id:x.id,index:x.sheetRow-1,values:values(x)})),next.rows.map(x=>({id:x.id,values:values(x)})),6)
- return requests
- }
- const sheetLink='https://docs.google.com/spreadsheets/d/1b2cXOO3s_Vt5dn17GCzRcr9AJ-kqN20wINHeKMSQzDo/edit#gid=314672146'
- let firstEmpty=2,prepared=[]
- if(!clientId){
- el('removeMove').closest('details').hidden=true
- el('guide').textContent='El guardado directo está pendiente de autorización. Prepara los bloques aquí y pégalos juntos en Google Sheets.'
- el('log').querySelector('.save').textContent='Copiar entrenamiento para Sheets'
- el('add').querySelector('button').textContent='Usar'
- }
- updateAuth()
- connectButton.onclick=async()=>{
- if(busy)return
- if(connected()){
- const oldToken=token;token='';until=0;updateAuth()
- google.accounts.oauth2.revoke(oldToken,()=>{})
- await refresh();return
- }
- lock(true)
- try{await authorize()}catch(e){alert(e.message)}
- finally{lock(false)}
- await refresh()
  }
  const move=el('move'),base=el('base')
  function options(m){move.replaceChildren(...data.moves.map(x=>new Option(x,x)));if(m)move.value=m;render()}
@@ -229,7 +134,6 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  let m=el('custom').value.trim()
  if(!m)return
  let found=data.moves.find(x=>x.toLowerCase()===m.toLowerCase())
- if(!clientId&&!found){if(/^[=+@-]|[\t\r\n]/.test(m))return alert("Usa un nombre sin símbolos iniciales.");move.add(new Option(m,m));move.value=m;render();el("custom").value="";return}
  if(found||await save({...data,moves:[...data.moves,m]})){options(found||m);el('custom').value=''}
  }
  const blocks=el('blocks')
@@ -269,17 +173,6 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  el('log').onsubmit=async e=>{
  e.preventDefault()
  const rows=readBlocks()
- if(!clientId){
- if(prepared.length&&prepared.some(id=>data.rows.some(r=>r.id===id)))return alert('Ya hay bloques de este ejercicio en la hoja. Revisa el historial antes de repetir.')
- prepared=rows.map(()=>crypto.randomUUID())
- const box=el('tsv')
- box.value=rows.map((r,i)=>[r.d,r.m,r.s,r.r,String(r.k).replace('.',','),prepared[i]].join('\t')).join('\n')
- el('openSheet').href=sheetLink+'&range=A'+firstEmpty
- el('paste').hidden=false
- try{await navigator.clipboard.writeText(box.value);el('msg').textContent='Copiado. Falta pegar en la hoja.'}
- catch{box.focus();box.select();el('msg').textContent='Selecciona todo el texto y cópialo.'}
- return
- }
  const records=[...new Set(rows.filter(r=>!data.rows.some(x=>x.m===r.m&&x.r===r.r&&x.k>=r.k)).map(r=>r.r))]
  if(await save({...data,rows:[...rows,...data.rows]})){
  blocks.replaceChildren();addBlock();render()
@@ -338,7 +231,6 @@ if(new URLSearchParams(location.search).get('perfil')!=='maribel'){
  head.textContent=date(d);total.textContent=summary(dayRows)
  el('history').append(head,total)
  for(let r of dayRows){
- if(!clientId){const link=document.createElement('a');link.textContent='Editar en Sheets';link.target='_blank';link.rel='noopener';link.href=sheetLink+'&range=A'+r.sheetRow;line('history',detail(r),link);continue}
  let btn=document.createElement('button');btn.textContent='Eliminar'
  btn.className='danger'
  btn.onclick=()=>{if(confirm('¿Eliminar este bloque de '+r.m+'? '+label(r)))remove({...data,rows:data.rows.filter(x=>x!==r)})}
