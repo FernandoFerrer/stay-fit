@@ -11,7 +11,7 @@ $(profile+'Link').setAttribute('aria-current','page');
 $('greeting').textContent='Hola, '+name;
 await ensureAccess();
 document.title=name+' · StayFit';
-const page=await import(cf?'./crossfit.mjs?v=7':'./app.mjs?v=7');
+const page=await import(cf?'./crossfit.mjs?v=7':'./app.mjs?v=8');
 let readings=[],ready=false;
 const daily=$('daily'),form=$('dailyForm'),fields=form.elements;
 const dailyDay=fields.day;

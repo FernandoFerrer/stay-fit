@@ -101,6 +101,7 @@ button.danger,[role=alert],.error{color:#ff9e99}
 .metric:nth-child(4) svg{color:var(--peach)}
 .metric-label{text-transform:uppercase;font-weight:bold;font-size:clamp(11px,1.05vw,14px)}
 .metric strong{display:block;font-size:clamp(28px,3.15vw,45px);margin-top:4px}
+.metric>div{min-width:0;overflow-wrap:anywhere}
 .metric small{display:block;margin-top:8px;font-size:12px}
 .grid,.stack{display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr) minmax(0,1.06fr)}
 .panel,dialog{min-width:0;background:linear-gradient(125deg,#151618,#101113);border:1px solid var(--line);border-radius:var(--r);padding:18px 22px}
@@ -176,12 +177,14 @@ dialog [role=alert]:not(:empty){margin:12px 0 0}
 #groupList span{color:var(--muted);font-size:14px}
 /* Private access */
 body:not(.ready) .topbar{border:0;position:relative;background:transparent}
-body:not(.ready) .top-inner{width:min(88vw,428px);height:82px}
+body:not(.ready) .top-inner{width:min(88vw,984px);height:82px}
+body:not(.ready) .brand{filter:drop-shadow(0 2px 6px #0008)}
 body:not(.ready){isolation:isolate;background:#08090b}
 .auth-panel{width:min(88vw,428px);margin:clamp(168px,30vh,330px) auto 42px}
-.auth-panel:before{content:'';position:absolute;z-index:-1;top:0;left:50%;transform:translateX(-50%);width:min(100%,1040px);height:clamp(267px,42vh,455px);background:center/cover url(assets/strength.webp);mask-image:linear-gradient(180deg,transparent 0%,#000 29%,#000 55%,transparent 100%),linear-gradient(90deg,transparent,black 22%,black 78%,transparent);mask-composite:intersect}
+.auth-panel:before{content:'';position:absolute;z-index:-1;top:0;left:50%;transform:translateX(-50%);width:min(100%,1040px);height:clamp(267px,42vh,455px);background:center/cover url(assets/strength.webp);mask-image:linear-gradient(180deg,transparent 0%,#0003 15%,#000 31%,#000 55%,transparent 100%),linear-gradient(90deg,transparent,black 22%,black 78%,transparent);mask-composite:intersect}
 .cf .auth-panel:before{background-image:url(assets/crossfit.webp)}
 .auth-card h1,.auth-card>p{text-align:center}
+.auth-card h1{letter-spacing:-.03em}
 .auth-card h1{font-size:clamp(36px,4vw,48px)}
 .auth-card p{margin:8px auto 22px}
 .auth-card input{background:#141517;min-height:51px}
@@ -283,8 +286,8 @@ body:not(.ready){isolation:isolate;background:#08090b}
   .records{order:3}
   .message{padding-left:20px;width:55%}
   #recDetail{font-size:14px}
-  .auth-panel:before{mask-image:linear-gradient(180deg,transparent,#000 30%,#000 58%,transparent)}
-  body:not(.ready) .top-inner{display:flex}
+  .auth-panel:before{mask-image:linear-gradient(180deg,transparent,#0003 16%,#000 32%,#000 58%,transparent)}
+  body:not(.ready) .top-inner{display:flex;height:70px}
   .banner h2{font-size:clamp(26px,4vw,35px)}
   .panel-head h2{font-size:24px}
   #readings strong{font-size:clamp(20px,4.2vw,26px)}
@@ -315,7 +318,7 @@ body:not(.ready){isolation:isolate;background:#08090b}
   .date-nav #now{width:auto;padding:0 4px;min-width:44px}
   #register{font-size:13px;padding:9px 11px}
   #metrics .metric{padding-left:14px;gap:10px}
-  .metric strong,.cf .metric strong{font-size:clamp(21px,5.9vw,30px)}
+  .metric strong,.cf .metric strong{font-size:clamp(19px,5.7vw,30px)}
   .metric-label{font-size:10px}
   .metric svg.icon{width:24px}
   .panel,dialog{padding:16px 14px}
@@ -337,6 +340,7 @@ body:not(.ready){isolation:isolate;background:#08090b}
   #readings svg{width:19px;height:19px}
   #readings .metric-label{font-size:10px;padding-left:22px}
   #readings strong{font-size:clamp(16px,4.4vw,22px)}
+  #metrics .metric-label{letter-spacing:-.02em}
   #readings small{font-size:11px}
   .award{display:block}
   .selection{width:100%;margin-top:12px}
@@ -388,5 +392,6 @@ body:not(.ready){isolation:isolate;background:#08090b}
 @media(max-width:625px){
   .controls{grid-template-columns:minmax(0,1fr) auto auto}
   .date-nav #now{max-width:105px;line-height:1.15}
+  .banner .message{overflow-wrap:anywhere}
   .date-nav button:not(#now){flex-shrink:0}
 }

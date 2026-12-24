@@ -63,7 +63,7 @@ export function init(update){
 function drawActivity(p,agg,known){
   const count=state.activityMetric==='count',missing=agg.sessionCount-agg.durationCount;
   setPressed(['activityCount','activityMinutes'],count?'activityCount':'activityMinutes');
-  $('activitySubtitle').textContent=known?fmt(agg.sessionCount)+' sesiones'+(agg.durationCount?' · '+duration(agg.minutes):''):'Por tipo de actividad';
+  $('activitySubtitle').textContent=known?fmt(agg.sessionCount)+(agg.sessionCount===1?' sesión':' sesiones')+(agg.durationCount?' · '+duration(agg.minutes):''):'Por tipo de actividad';
   $('activityNote').textContent=known&&missing?(count?`${fmt(agg.minutes)} min registrados · ${missing} sin duración`:`${missing} actividades sin duración no incluidas en esta vista.`):'';
   $('activityLegend').innerHTML=TYPES.map(t=>`<span><i class="swatch" style="background:${colors[t]}"></i>${t}</span>`).join('');
   if(!known){$('activityChart').innerHTML=empty('Conecta tus datos','Las sesiones aparecerán aquí.');return;}
@@ -73,7 +73,7 @@ function drawActivity(p,agg,known){
     if(!count)for(const r of agg.sessions)if(within(r,b))b.values[category(r.type)]+=r.minutes??0;
   }
   const max=Math.max(0,...bs.map(b=>sum(TYPES,t=>b.values[t])));
-  if(!max){$('activityChart').innerHTML=count?empty('Sin actividades registradas','No hay sesiones en este período.'):empty('Sin minutos registrados','Selecciona Actividades para ver las sesiones.');return;}
+  if(!max){$('activityChart').innerHTML=count?empty('Sin actividades registradas','No hay sesiones en este período.'):empty('Sin minutos registrados','Selecciona Sesiones para ver la actividad.');return;}
   const W=550,H=230,L=38,R=14,T=22,B=44,plotW=W-L-R,plotH=H-T-B,step=plotW/bs.length,bar=Math.min(62,step*.66);
   const tick=count?Math.max(1,Math.ceil(max/4)):Math.max(5,Math.ceil(max/20)*5),scaleMax=tick*4,y=v=>T+plotH-v/scaleMax*plotH;
   let out=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${count?'Actividades registradas por período':'Minutos registrados por período'}">`;
