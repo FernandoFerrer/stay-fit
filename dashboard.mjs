@@ -27,7 +27,7 @@ async function showPortrait(){
 }
 showPortrait().catch(()=>{ /* The dashboard works without a portrait. */ });
 document.title=name+' · StayFit';
-const page=await import(cf?'./crossfit.mjs?v=9':'./app.mjs?v=9');
+const page=await import(cf?'./crossfit.mjs?v=9':'./app.mjs?v=10');
 let readings=[],ready=false;
 const daily=$('daily'),form=$('dailyForm'),fields=form.elements;
 const dailyDay=fields.day;

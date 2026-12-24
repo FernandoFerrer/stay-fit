@@ -1,4 +1,4 @@
-import {MUSCLES,TYPES,num,key,today,date,add,monday,normalize,parseStrength,parseSessions,parseProfile,category,within,sum,aggregate,buckets,displayDate,demoData,weeklyRecommendation} from './model.mjs?v=7';
+import {MUSCLES,TYPES,num,key,today,date,add,monday,normalize,parseStrength,parseSessions,parseProfile,category,within,sum,aggregate,buckets,displayDate,demoData,weeklyRecommendation,externalLoad} from './model.mjs?v=10';
 import {readFer,logFer} from './supabase.mjs?v=9';
 import {drawBody} from './body.mjs?v=7';
 import {ferSet} from './tracking.mjs?v=7';
@@ -38,7 +38,7 @@ export function init(update){
       <label class="search" data-icon="search"><input id="filter" type="search" placeholder="Buscar ejercicio…" aria-label="Buscar en el historial"></label>
     </div>
     <div id="table"></div><div class="history-footer"><span id="tableCount"></span><button id="moreRows" class="link">Ver más</button></div>`;
-  $('trend').replaceChildren(new Option('Series de fuerza','sets'),new Option('Tiempo activo','minutes'),new Option('Cardio','cardio'),new Option('Días activos','active'));
+  $('trend').replaceChildren(new Option('Series de fuerza','sets'),new Option('Volumen (kg)','volume'),new Option('Tiempo activo','minutes'),new Option('Cardio','cardio'),new Option('Días activos','active'));
   $('activityCount').onclick=()=>{state.activityMetric='count';update();};
   $('activityMinutes').onclick=()=>{state.activityMetric='minutes';update();};
   const metrics=['combined','direct','secondary'];
@@ -132,7 +132,7 @@ function drawTable(agg,known){
   const head=strength?['Fecha','Ejercicio','Grupo','Series × reps','Carga','RIR']:['Fecha','Actividad','Tiempo','Distancia','RPE'];
   let html='<table><thead><tr>'+head.map(s=>'<th scope="col">'+s+'</th>').join('')+'</tr></thead><tbody>';
   for(const r of rows){
-    const vals=strength?[displayDate(r.date),r.exercise,r.main||'—',r.sets+' × '+(r.reps!=null?fmt(r.reps):r.seconds!=null?fmt(r.seconds)+' s':'—'),r.load==null?(r.basis||'—'):fmt(r.load,2)+' kg'+(r.basis?' · '+r.basis:''),fmt(r.rir)]
+    const vals=strength?[displayDate(r.date),r.exercise,r.main||'—',r.sets+' × '+(r.reps!=null?fmt(r.reps):r.seconds!=null?fmt(r.seconds)+' s':'—'),r.load==null?(externalLoad(r)!=null?`${r.basis} · ≈ ${fmt(externalLoad(r),2)} kg`:r.basis||'—'):fmt(r.load,2)+' kg'+(r.basis?' · '+r.basis:''),fmt(r.rir)]
       :[displayDate(r.date),r.type,r.minutes==null?'—':duration(r.minutes),r.distance==null?'—':fmt(r.distance,2)+' km',fmt(r.rpe)];
     html+='<tr>'+vals.map((v,i)=>'<td data-label="'+head[i]+'">'+esc(v)+(i===1&&r.notes?'<small>'+esc(r.notes)+'</small>':'')+'</td>').join('')+'</tr>';
   }
@@ -150,10 +150,11 @@ export function render(p){
   $('metrics').innerHTML=metric('sets','Series de fuerza',known?fmt(agg.sets):'—')
     +metric('time','Tiempo activo',known&&agg.durationCount?duration(agg.minutes):'—')
     +metric('pulse','Cardio',known&&(!agg.cardioMissing||agg.cardio)?fmt(agg.cardio)+' min':'—')
-    +metric('days','Días activos',known?fmt(agg.active):'—');
+    +metric('days','Días activos',known?fmt(agg.active):'—')
+    +metric('volume','Volumen',known&&(!agg.sets||agg.volumeSets)?(agg.volumeEstimated?'≈ ':'')+fmt(agg.volume,1)+' kg':'—','Carga externa · poleas S8000');
   drawActivity(p,agg,known);drawMuscles(agg,known);
   const k=$('trend').value;
-  trend(p,b=>aggregate(data,b)[k],{sets:'series',minutes:'minutos',cardio:'minutos de cardio',active:'días activos'}[k]);
+  trend(p,b=>aggregate(data,b)[k],{sets:'series',volume:'kg',minutes:'minutos',cardio:'minutos de cardio',active:'días activos'}[k]);
   const start=num(data.profile['peso inicial aproximado (kg)']),height=num(data.profile['altura (cm)']);
   $('profileInfo').textContent=[start?'Peso inicial '+fmt(start)+' kg':'',height?fmt(height)+' cm':'',agg.rpe!=null?'RPE medio '+fmt(agg.rpe)+'/10':''].filter(Boolean).join(' · ');
   drawTable(agg,known);

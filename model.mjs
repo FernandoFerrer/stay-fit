@@ -17,7 +17,32 @@ export function parseProfile(rows){return Object.fromEntries(rows.filter(r=>r[1]
 export const category=t=>/^fuerza\b/.test(normalize(t))?'Fuerza':/carrera|cardio|baile|paseo|caminar|bicicleta|ciclismo|natacion|running|senderismo/.test(normalize(t))?'Cardio':/movilidad|estiramiento/.test(normalize(t))?'Movilidad':'Otro';
 export const within=(r,p)=>r.date>=p.start&&r.date<=p.end;
 export const sum=(arr,fn)=>arr.reduce((s,x)=>s+(fn(x)||0),0);
-export function aggregate(data,p){const strength=data.strength.filter(r=>within(r,p));const sessions=data.sessions.filter(r=>within(r,p)); const muscles=new Map(MUSCLES.map(m=>[normalize(m),{name:m,direct:0,secondary:0}]));const ensure=m=>{const k=normalize(m);if(!muscles.has(k))muscles.set(k,{name:m,direct:0,secondary:0});return muscles.get(k);};for(const r of strength){if(r.main)ensure(r.main).direct+=r.sets;for(const m of new Set(r.secondary.map(normalize))){if(m&&m!==normalize(r.main)){const label=r.secondary.find(x=>normalize(x)===m);ensure(label).secondary+=r.sets;}}}const rpe=sessions.map(s=>s.rpe).filter(v=>v!==null&&v>=1&&v<=10); const active=new Set([...strength,...sessions].map(r=>key(r.date)));const cardio=sessions.filter(r=>category(r.type)==='Cardio');return{strength,sessions,muscles:[...muscles.values()].sort((a,b)=>b.direct-a.direct||b.secondary-a.secondary),sets:sum(strength,r=>r.sets),sessionCount:sessions.length,cardio:sum(cardio,r=>r.minutes),cardioMissing:cardio.filter(r=>r.minutes===null).length,active:active.size,minutes:sum(sessions,r=>r.minutes),durationCount:sessions.filter(r=>r.minutes!==null).length,rpe:rpe.length?sum(rpe,x=>x)/rpe.length:null};}
+// Fitness Tech Smith S8000, nominal stack mass and 2:1 pulley ratio.
+// Fixed block mass is estimated from total stack minus the selectable plates.
+export const S8000={stackKg:75,selectable:12,plateKg:5.6,ratio:2};
+export function externalLoad(r,config=S8000){
+  const basis=normalize(r.basis);
+  if(/peso corporal/.test(basis))return null;
+  if(Number.isFinite(r.load)&&r.load>=0)return r.load;
+  const plates=basis.match(/^(\d+)\s*placas?$/);
+  const count=plates?Number(plates[1]):/^(solo placa fija|sin placas?)$/.test(basis)?0:null;
+  if(count===null||count>config.selectable)return null;
+  const fixedKg=config.stackKg-config.selectable*config.plateKg;
+  return (fixedKg+count*config.plateKg)/config.ratio;
+}
+export function volumeStats(strength){
+  let volume=0,volumeSets=0,estimated=false;
+  for(const r of strength){
+    const kg=externalLoad(r);
+    if(!(r.reps>0)||kg===null)continue;
+    const sides=/\bpor (?:brazo|pierna|lado)\b|\b cada (?:brazo|pierna|lado)\b/.test(normalize(r.notes))?2:1;
+    volume+=r.sets*r.reps*kg*sides;
+    volumeSets+=r.sets;
+    estimated||=r.load==null;
+  }
+  return {volume,volumeSets,volumeEstimated:estimated};
+}
+export function aggregate(data,p){const strength=data.strength.filter(r=>within(r,p));const sessions=data.sessions.filter(r=>within(r,p)); const muscles=new Map(MUSCLES.map(m=>[normalize(m),{name:m,direct:0,secondary:0}]));const ensure=m=>{const k=normalize(m);if(!muscles.has(k))muscles.set(k,{name:m,direct:0,secondary:0});return muscles.get(k);};for(const r of strength){if(r.main)ensure(r.main).direct+=r.sets;for(const m of new Set(r.secondary.map(normalize))){if(m&&m!==normalize(r.main)){const label=r.secondary.find(x=>normalize(x)===m);ensure(label).secondary+=r.sets;}}}const rpe=sessions.map(s=>s.rpe).filter(v=>v!==null&&v>=1&&v<=10); const active=new Set([...strength,...sessions].map(r=>key(r.date)));const cardio=sessions.filter(r=>category(r.type)==='Cardio');return{strength,sessions,...volumeStats(strength),muscles:[...muscles.values()].sort((a,b)=>b.direct-a.direct||b.secondary-a.secondary),sets:sum(strength,r=>r.sets),sessionCount:sessions.length,cardio:sum(cardio,r=>r.minutes),cardioMissing:cardio.filter(r=>r.minutes===null).length,active:active.size,minutes:sum(sessions,r=>r.minutes),durationCount:sessions.filter(r=>r.minutes!==null).length,rpe:rpe.length?sum(rpe,x=>x)/rpe.length:null};}
 export function buckets(p,agg,mode){const days=Math.round((p.end-p.start)/86400000)+1;const stride=mode==='week'?1:days<=31?Math.max(1,Math.ceil(days/10)):Math.max(7,Math.ceil(days/12));const result=[];for(let d=p.start;d<=p.end;d=add(d,stride)){const end=add(d,stride-1)>p.end?p.end:add(d,stride-1);const b={start:d,end,label:days<=7?new Intl.DateTimeFormat('es-ES',{weekday:'short'}).format(d).replace('.',''):new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short'}).format(d),sets:0,counts:Object.fromEntries(TYPES.map(t=>[t,0]))};for(const r of agg.strength)if(within(r,{start:d,end}))b.sets+=r.sets;for(const r of agg.sessions)if(within(r,{start:d,end}))b.counts[category(r.type)]++;result.push(b);}return result;}
 export function displayDate(d){return new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short',year:'numeric'}).format(d);}
 export function demoData(anchor=today()){const strength=[],sessions=[];const m=monday(anchor);const names=[['Press banca','Pectoral',['Tríceps','Deltoides anterior'],4,8,55],['Dominadas neutras','Dorsales',['Bíceps'],4,6,5],['Remo','Espalda alta',['Bíceps','Deltoides posterior'],3,10,35],['Sentadilla','Cuádriceps',['Glúteos','Lumbar'],4,8,60],['Peso muerto rumano','Isquiotibiales',['Glúteos','Lumbar'],3,10,55],['Elevación lateral','Deltoides lateral',[],3,12,8],['Curl bíceps','Bíceps',['Antebrazos'],3,10,12],['Plancha','Abdominales / core',[],3,null,null]];for(let w=-11;w<=0;w++){for(const day of [0,2,4,5]){const d=add(m,w*7+day);if(d>anchor)continue;sessions.push({date:d,type:'Fuerza',minutes:55+(day%3)*10,rpe:6+(day%3),distance:null,notes:''});for(let i=0;i<4;i++){const [exercise,main,secondary,sets,reps,load]=names[(day*2+i)%names.length];strength.push({date:d,exercise,main,secondary,sets:sets+(w%3===0?1:0),reps,load:load===null?null:Math.max(1,load+w*.5),basis:'Total',seconds:reps===null?40:null,notes:''});}if(day===2||day===5)sessions.push({date:d,type:'Carrera',minutes:22+day,distance:3.5,rpe:5,notes:''});if(day===0)sessions.push({date:d,type:'Movilidad',minutes:15,distance:null,rpe:3,notes:''});}}return {strength,sessions,profile:{'peso inicial aproximado (kg)':'75','altura (cm)':'175','fecha del perfil':'Ejemplo','frecuencia habitual':'4 sesiones de fuerza por semana.'}};}
